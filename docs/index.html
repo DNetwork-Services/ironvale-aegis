@@ -1,124 +1,94 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IRONVALE AEGIS | Download</title>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRONVALE AEGIS | Offline endpoint protection</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--c:#06B6D4}
-*{box-sizing:border-box}
-body{margin:0;background:#090D16;color:#e2e8f0;font:16px/1.6 system-ui,sans-serif;text-align:center}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:linear-gradient(#06b6d414 
-1px,transparent 1px),linear-gradient(90deg,#06b6d414 1px,transparent 1px);background-size:48px 
-48px;animation:grid 6s linear infinite}
-main{max-width:860px;margin:auto;padding:32px 20px}
-h1{font:700 clamp(2.2rem,8vw,4rem)/1.1 "Chakra Petch",sans-serif;margin:12px 0}
-.shield{position:relative;width:180px;height:180px;margin:24px auto;display:grid;place-items:center}
-.shield i{position:absolute;inset:0;border:2px solid var(--c);border-radius:50%;animation:ping 3s ease-out 
-infinite}
-.shield i:nth-child(2){animation-delay:1s}.shield i:nth-child(3){animation-delay:2s}
-.shield svg{width:110px;animation:float 4s ease-in-out infinite;filter:drop-shadow(0 0 18px var(--c))}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin:32px 0}
-.card{font:inherit;color:inherit;background:#111827;border:1px solid #1e293b;border-radius:14px;padding:28px 
-18px;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
-.card:hover,.card:focus-visible,.card.mine{border-color:var(--c);box-shadow:0 0 28px #06b6d455}
-.card:hover{transform:translateY(-6px)}
-.card b{display:block;font:700 1.6rem "Chakra Petch",sans-serif}
-.card span{display:block;color:#94a3b8;font-size:.9rem}
-#msg{min-height:1.6em;color:#F59E0B}
-a{color:var(--c)}
-ol{text-align:left;max-width:480px;margin:auto}
-footer{margin-top:40px;color:#94a3b8}
-@keyframes grid{to{background-position:48px 48px}}
-@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1.35);opacity:0}}
-@keyframes float{50%{transform:translateY(-10px)}}
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:#1b2a41;font:16px/1.65 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:980px;margin:auto;padding:0 24px}
+.top{background:#0b1f3a;color:#fff}
+nav{display:flex;flex-wrap:wrap;gap:22px;align-items:center;padding-top:18px;padding-bottom:18px;border-bottom:1px solid #ffffff1f}
+nav b{display:flex;gap:10px;align-items:center;margin-right:auto}
+nav a{color:#c7d5e8;text-decoration:none}nav a:hover{color:#fff}
+.hero{padding-top:64px;padding-bottom:64px}
+h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;max-width:18ch;margin:0 0 16px}
+.hero p{color:#c7d5e8;max-width:56ch}
+.card{font:500 1rem inherit;font-family:inherit;padding:13px 24px;margin:8px 10px 0 0;border-radius:6px;border:1px solid #5b7299;background:transparent;color:#fff;cursor:pointer;transition:background .2s}
+.card:hover{background:#ffffff1a}
+.card.mine{background:#22d3ee;border-color:#22d3ee;color:#06222b}
+#msg{font-size:.9rem;min-height:1.5em}
+section{padding-top:48px}h2{font-size:1.5rem;margin:0 0 16px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:14px 8px;border-top:1px solid #dbe3ee}th{width:30%;font-weight:700}
+li{margin-bottom:6px}
+details{border-top:1px solid #dbe3ee;padding:12px 0}summary{cursor:pointer;font-weight:500}
+.note{background:#fff7e6;border-left:4px solid #c27a00;padding:12px 16px}
+a{color:#0b6e8a}
+footer{margin-top:64px;background:#0b1f3a;color:#c7d5e8;padding:28px 0}footer a{color:#22d3ee}
 
-body{overflow-x:hidden}
-.glow{position:fixed;z-index:-2;width:520px;height:520px;border-radius:50%;filter:blur(110px);opacity:.28;background:#06B6D4;top:-160px;left:-140px;animation:drift 
-12s ease-in-out infinite alternate}
-.glow+.glow{background:#6366F1;top:auto;left:auto;right:-160px;bottom:-180px;animation-delay:-6s}
-h1{background:linear-gradient(100deg,#fff 20%,#06B6D4,#10B981,#fff 80%);background-size:250% 
-100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
-.shield::after{content:"";position:absolute;inset:8px;border-radius:50%;background:conic-gradient(transparent 
-270deg,#06b6d466);animation:spin 4s linear infinite}
-.shield svg{position:relative;z-index:1}
-.card{position:relative;overflow:hidden;background:linear-gradient(160deg,#16213a,#0d1424)}
-.card::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-90px;transform:skewX(-20deg);background:#ffffff1f;transition:left 
-.6s}
-.card:hover::after{left:120%}
-.card em{display:inline-block;margin-top:14px;padding:8px 
-22px;border-radius:99px;background:linear-gradient(90deg,#06B6D4,#10B981);color:#04121a;font-style:normal;font-weight:700}
-.term{max-width:520px;margin:32px auto;text-align:left;background:#05080f;border:1px solid 
-#1e293b;border-radius:12px;padding:18px;font:14px/2 ui-monospace,monospace;color:#10B981;box-shadow:0 20px 60px 
-#0008}
-.term div{white-space:nowrap;overflow:hidden;width:0;animation:type 1.2s steps(36) forwards}
-.term div:nth-child(2){animation-delay:1.3s}.term div:nth-child(3){animation-delay:2.6s}
-.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:40px 
-0;text-align:left}
-.features article{background:#111827cc;border:1px solid #1e293b;border-top:3px solid 
-var(--k);border-radius:12px;padding:18px;transition:transform .25s}
-.features article:hover{transform:translateY(-5px)}
-.features h3{margin:0;color:var(--k);font-family:"Chakra Petch",sans-serif}
-@keyframes drift{to{transform:translate(120px,90px) scale(1.2)}}
-@keyframes shine{to{background-position:-250% 0}}
+:root{color-scheme:dark}
+body{background:#070b16;color:#e6edf7}
+.top{background:radial-gradient(900px 500px at 80% 0,#0e3a55,transparent),radial-gradient(700px 500px at 0 100%,#1f1b4d,transparent),#070b16;overflow:hidden}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;align-items:center}
+h1{background:linear-gradient(90deg,#fff,#67e8f9,#a5b4fc,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
+.card{transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-3px);box-shadow:0 10px 30px #22d3ee55}
+.card.mine{animation:pulse 2.4s infinite}
+.panel{background:#0e1628cc;border:1px solid #27406b;border-radius:18px;padding:22px;box-shadow:0 30px 80px #000a;animation:float 6s ease-in-out infinite}
+.radar{width:150px;height:150px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;position:relative;border:1px solid #22d3ee66}
+.radar::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 260deg,#22d3ee77);animation:spin 3s linear infinite}
+.radar svg{position:relative}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #1d2c4a}
+.row b{color:#34d399;transition:color .3s}.row b.amber{color:#fbbf24}
+section table,section table tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+#requirements table,#requirements table tbody{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+tbody{grid-column:1/-1}
+tr{display:block;background:linear-gradient(160deg,#111c33,#0b1221);border:1px solid #1d2c4a;border-radius:14px;padding:18px;transition:transform .25s,border-color .25s}
+tr:hover{transform:translateY(-6px);border-color:#22d3ee}
+th,td{display:block;width:auto;border:0;padding:0}th{color:#67e8f9;margin-bottom:6px}
+ol{list-style:none;padding:0;counter-reset:s}
+ol li{counter-increment:s;background:#0e1628;border-radius:10px;padding:12px 16px 12px 58px;position:relative}
+ol li::before{content:counter(s);position:absolute;left:14px;top:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#22d3ee,#818cf8);color:#06121f;font-weight:700}
+details{border-color:#1d2c4a}a{color:#67e8f9}
+.note{background:#2a200a;border-color:#fbbf24}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
+@keyframes shine{to{background-position:-300% 0}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes type{to{width:100%}}
-@media(prefers-reduced-motion:reduce){.term div{width:auto}}
-</style>
-</head>
-<body>
-<div class="glow"></div><div class="glow"></div>
-<main>
-  <div class="shield"><i></i><i></i><i></i>
-    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z" 
-fill="#111827" stroke="#06B6D4" stroke-width="2.5"/><path d="M12 17h24v4c-5 0-8 2-8 
-6v3h4v4H16v-4h4v-3c0-3-3-5-8-6z" fill="#06B6D4"/></svg>
-  </div>
-  <h1>IRONVALE AEGIS</h1>
-  <p>USB and port protection that works without a server.<br>Developed by Deepak Nemade.</p>
-  <div class="cards">
-    <button class="card" data-os="win"><b>Windows</b><span>For 64-bit Windows 
-(.exe)</span><em>Download</em></button>
-    <button class="card" data-os="linux"><b>Linux</b><span>For Ubuntu and Debian 
-(.deb)</span><em>Download</em></button>
-  </div>
-  <p id="msg" role="status">Checking for the latest version…</p>
-  <p><a href="https://github.com/DNetwork-Services/ironvale-aegis/releases">All versions and other 
-formats</a></p>
-  <div class="term" aria-label="Illustration of protection features">
-    <div>&gt; USB storage .......... blocked</div>
-    <div>&gt; Risky ports .......... blocked</div>
-    <div>&gt; Sensitive folder ..... watched</div>
-  </div>
-  <div class="features">
-    <article style="--k:#06B6D4"><h3>USB lock</h3><p>Blocks storage drives while keyboards and mice keep 
-working.</p></article>
-    <article style="--k:#10B981"><h3>Port shield</h3><p>One click to block SMB, RDP, Telnet and 
-FTP.</p></article>
-    <article style="--k:#F59E0B"><h3>One-hour pass</h3><p>IT reads a 6-digit code over the phone to allow USB 
-briefly.</p></article>
-    <article style="--k:#EF4444"><h3>File alerts</h3><p>Logs keyword matches in a folder you 
-choose.</p></article>
-  </div>
-  <h2>After downloading</h2>
-  <ol><li>Open the installer. Windows may warn that the publisher is unknown, because the app is not 
-code-signed.</li><li>Run the app as administrator.</li><li>Set the admin password and scan the QR code.</li></ol>
-  <footer>Developed by Deepak Nemade</footer>
+@keyframes float{50%{transform:translateY(-12px)}}
+@keyframes pulse{70%{box-shadow:0 0 0 14px #22d3ee00}0%{box-shadow:0 0 0 0 #22d3ee88}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="top">
+<nav class="wrap"><b><svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z" fill="#0b1f3a" stroke="#22d3ee" stroke-width="2.5"/><path d="M12 17h24v4c-5 0-8 2-8 6v3h4v4H16v-4h4v-3c0-3-3-5-8-6z" fill="#22d3ee"/></svg> IRONVALE AEGIS</b><a href="#features">Features</a><a href="#install">Install</a><a href="#requirements">Requirements</a><a href="#faq">FAQ</a></nav>
+<div class="wrap hero"><div>
+<h1>Endpoint protection for computers without a central server</h1>
+<p>Control USB storage, block risky network ports and keep an audit trail on each laptop. Built for industrial engineering offices.</p>
+<button class="card" data-os="win">Download for Windows</button><button class="card" data-os="linux">Download for Linux</button>
+<p id="msg" role="status">Checking for the latest version…</p></div>
+<div class="panel" aria-label="Animated illustration of the app">
+<div class="radar"><svg width="80" height="80" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z" fill="#0b1f3a" stroke="#22d3ee" stroke-width="2.5"/><path d="M12 17h24v4c-5 0-8 2-8 6v3h4v4H16v-4h4v-3c0-3-3-5-8-6z" fill="#22d3ee"/></svg></div>
+<div class="row"><span>USB storage</span><b id="usb">Blocked</b></div>
+<div class="row"><span>Risky ports</span><b>Blocked</b></div>
+<div class="row"><span>Sensitive folder</span><b>Watched</b></div>
+<small>Illustration, not live data from your computer</small>
+</div></div></header>
+<main class="wrap">
+<p class="note">This is an early pilot release. Test it on a spare computer before using it on work laptops.</p>
+<section id="features"><h2>What it does</h2><table><tr><th>USB storage lock</th><td>Blocks removable storage drives while keyboards and mice keep working.</td></tr><tr><th>One-hour exception</th><td>IT gives a 6-digit authenticator code over the phone. USB locks again after an hour while the app is running.</td></tr><tr><th>Port blocking</th><td>Blocks SMB (445), RDP (3389), Telnet (23), FTP (21) and custom TCP or UDP ports.</td></tr><tr><th>Folder keyword alerts</th><td>Logs an alert when a new or changed file in a chosen folder matches a keyword.</td></tr><tr><th>Audit log</th><td>Records admin actions in a hash-chained log, exportable as CSV and JSON.</td></tr><tr><th>Admin protection</th><td>Policy changes need the admin password. Removal preparation also needs an authenticator code.</td></tr></table></section>
+<section id="install"><h2>Install and set up</h2><ol><li>Download the installer for your system.</li><li>Run it. Windows may warn about an unknown publisher because the app is not code-signed.</li><li>Open the app with administrator or root rights.</li><li>Create the admin password and scan the QR code. Keep that authenticator entry safe, as there are no recovery codes yet.</li></ol>
+<h2>Remove it safely</h2><ol><li>In the app, choose <b>Restore OS defaults</b> and enter the password and authenticator code.</li><li>Close the app, then uninstall it through your system.</li></ol></section>
+<section id="requirements"><h2>Requirements</h2><table><tr><th>Windows</th><td>64-bit Windows 10 or 11, administrator rights</td></tr><tr><th>Linux</th><td>64-bit Ubuntu 24.04 or compatible, root rights, nftables for port blocking</td></tr><tr><th>Network</th><td>None for daily use. Internet is needed only to download.</td></tr><tr><th>Authenticator</th><td>Google Authenticator, Microsoft Authenticator or Authy</td></tr></table></section>
+<section id="faq"><h2>Questions</h2><details><summary>Does it need a server?</summary><p>No. Settings and logs are stored on each computer.</p></details><details><summary>Can it block phones?</summary><p>Not in MTP mode, the usual file transfer mode on phones.</p></details><details><summary>Does it stop every file copy?</summary><p>No. Folder alerts record keyword matches. They do not block or track copies to USB.</p></details><details><summary>Can staff bypass it?</summary><p>Give staff standard accounts. Anyone with administrator rights can bypass it, and the app can currently be closed without a password.</p></details><details><summary>Is macOS supported?</summary><p>Not yet. USB and port enforcement are not built for macOS.</p></details></section>
 </main>
+<footer><div class="wrap">Developed by Deepak Nemade, DevOps Engineer. <a href="https://github.com/DNetwork-Services/ironvale-aegis">Source code</a> and <a href="https://github.com/DNetwork-Services/ironvale-aegis/releases">all releases</a></div></footer>
 <script>
 const msg = document.getElementById("msg");
 const want = { win: [/setup\.exe$/i, /\.msi$/i], linux: [/\.deb$/i, /\.AppImage$/i] };
-const mine = /Windows/.test(navigator.userAgent) ? "win" : /Linux(?!.*Android)/.test(navigator.userAgent) ? 
-"linux" : "";
+const mine = /Windows/.test(navigator.userAgent) ? "win" : /Linux(?!.*Android)/.test(navigator.userAgent) ? "linux" : "";
 let assets = [], state = "Checking for the latest version…";
 document.querySelector(`[data-os="${mine}"]`)?.classList.add("mine");
 fetch("https://api.github.com/repos/DNetwork-Services/ironvale-aegis/releases/latest")
   .then(r => { if (!r.ok) throw r.status; return r.json(); })
   .then(rel => { assets = rel.assets; state = "Latest version: " + rel.tag_name; })
-  .catch(e => { state = e === 404 ? "No version has been released yet." : "Could not reach GitHub. Use the link 
-below."; })
+  .catch(e => { state = e === 404 ? "No version has been released yet." : "Could not reach GitHub. Use the link below."; })
   .finally(() => { msg.textContent = state; });
 document.querySelectorAll(".card").forEach(card => card.onclick = () => {
   const file = want[card.dataset.os].map(re => assets.find(a => re.test(a.name))).find(Boolean);
@@ -127,5 +97,20 @@ document.querySelectorAll(".card").forEach(card => card.onclick = () => {
   location.href = file.browser_download_url;
 });
 </script>
-</body>
-</html>
+<script>
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }));
+    document.querySelectorAll("section tr, section li, details").forEach(el => { el.classList.add("rv"); io.observe(el); });
+  }
+  const usb = document.getElementById("usb");
+  let n = 0;
+  setInterval(() => {
+    n = (n + 1) % 10;
+    const open = n >= 5;
+    usb.textContent = open ? "One-hour pass, 59:" + (64 - n) : "Blocked";
+    usb.className = open ? "amber" : "";
+  }, 1000);
+}
+</script>
+</body></html>
