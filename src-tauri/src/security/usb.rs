@@ -1,11 +1,23 @@
 use std::process::Command;
 
+/// A Command that never flashes a console window on Windows.
+pub fn command(cmd: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut c = Command::new(cmd);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
+    c
+}
 fn ok(cmd: &str, args: &[&str]) -> bool {
-    Command::new(cmd).args(args).output().map(|o| o.status.success()).unwrap_or(false)
+    command(cmd).args(args).output().map(|o| o.status.success()).unwrap_or(false)
 }
 pub fn elevated() -> bool {
+    static ELEVATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ELEVATED.get_or_init(check_elevated)
+}
+fn check_elevated() -> bool {
     if cfg!(windows) { ok("net", &["session"]) }
-    else { Command::new("id").arg("-u").output().map(|o| o.stdout.starts_with(b"0\n")).unwrap_or(false) }
+    else { command("id").arg("-u").output().map(|o| o.stdout.starts_with(b"0\n")).unwrap_or(false) }
 }
 /// Ok(true) = enforced, Ok(false) = simulation only.
 pub fn apply(block: bool) -> Result<bool, String> {
@@ -13,8 +25,12 @@ pub fn apply(block: bool) -> Result<bool, String> {
     #[cfg(windows)]
     {
         let v = if block { "4" } else { "3" };
-        if !ok("reg", &["add", r"HKLM\SYSTEM\CurrentControlSet\Services\USBSTOR", "/v", "Start", "/t", "REG_DWORD", "/d", v, "/f"]) {
-            return Err("Could not update USBSTOR".into());
+        // USBSTOR covers classic drives; UASPStor covers faster UASP drives.
+        for service in ["USBSTOR", "UASPStor"] {
+            let key = format!(r"HKLM\SYSTEM\CurrentControlSet\Services\{service}");
+            if !ok("reg", &["add", &key, "/v", "Start", "/t", "REG_DWORD", "/d", v, "/f"]) {
+                return Err(format!("Could not update {service}"));
+            }
         }
         return Ok(true);
     }
