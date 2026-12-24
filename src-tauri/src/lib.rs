@@ -2,11 +2,11 @@ mod auth;
 mod db;
 mod security;
 use rusqlite::Connection;
-use security::{cleanup, dlp, firewall, usb};
+use security::{autostart, cleanup, dlp, firewall, usb};
 use std::{sync::Mutex, time::{Duration, SystemTime, UNIX_EPOCH}};
-use tauri::{Manager, State};
+use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager, State};
 
-struct App { db: Connection, fails: u32, locked_until: u64, last_code: String, watcher: Option<notify::RecommendedWatcher> }
+struct App { db: Connection, fails: u32, locked_until: u64, last_code: String, released: bool, watcher: Option<notify::RecommendedWatcher> }
 type S<'a> = State<'a, Mutex<App>>;
 fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
 
@@ -26,7 +26,9 @@ impl App {
     fn admin(&mut self, password: &str) -> Result<(), String> {
         self.ready()?;
         let good = db::get(&self.db, "password")?.map(|h| auth::verify(password, &h)).unwrap_or(false);
-        self.guard(good)
+        self.guard(good)?;
+        self.released = false;
+        Ok(())
     }
     fn ready(&self) -> Result<(), String> {
         if now() < self.locked_until { Err("Too many attempts. Wait 60 seconds.".into()) } else { Ok(()) }
@@ -97,6 +99,8 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     db::set(&a.db, "folder", "")?;
     db::set(&a.db, "block", "0")?;
     db::set(&a.db, "until", "0")?;
+    autostart::set(false)?;
+    a.released = true;
     db::log(&a.db, "Policies rolled back for uninstall")
 }
 
@@ -140,17 +144,63 @@ fn export(h: tauri::AppHandle, s: S, password: String) -> Result<String, String>
     Ok(dir.display().to_string())
 }
 
+/// Replaces all recovery codes. Only their hashes are stored.
+#[tauri::command]
+fn new_codes(s: S, password: String) -> Result<Vec<String>, String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    let codes: Vec<String> = (0..8).map(|_| auth::recovery_code()).collect();
+    let hashes: Vec<String> = codes.iter().map(|c| auth::digest(c)).collect();
+    db::set(&a.db, "recovery", &hashes.join(","))?;
+    db::log(&a.db, "Recovery codes replaced")?;
+    Ok(codes)
+}
+/// Lost phone: password plus one unused recovery code issues a new authenticator.
+#[tauri::command]
+fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, String), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.ready()?;
+    let mut hashes: Vec<String> = db::get(&a.db, "recovery")?.unwrap_or_default().split(',').map(String::from).collect();
+    let found = hashes.iter().position(|h| *h == auth::digest(&recovery));
+    let pass = db::get(&a.db, "password")?.map(|h| auth::verify(&password, &h)).unwrap_or(false);
+    a.guard(pass && found.is_some())?;
+    if let Some(i) = found { hashes.remove(i); }
+    let secret = auth::new_secret()?;
+    let qr = auth::totp(&secret)?.get_qr_base64()?;
+    db::set(&a.db, "totp", &secret)?;
+    db::set(&a.db, "recovery", &hashes.join(","))?;
+    db::log(&a.db, "Authenticator reset with a recovery code")?;
+    Ok((qr, secret))
+}
+fn show(h: &tauri::AppHandle) {
+    if let Some(w) = h.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let state = App { db: db::open(&dir.join("aegis.db"))?, fails: 0, locked_until: 0, last_code: String::new(), watcher: None };
+            let state = App { db: db::open(&dir.join("aegis.db"))?, fails: 0, locked_until: 0, last_code: String::new(), released: false, watcher: None };
             app.manage(Mutex::new(state));
+            let open = MenuItem::with_id(app, "open", "Open IRONVALE AEGIS", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open])?;
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().ok_or("Missing icon")?.clone())
+                .tooltip("IRONVALE AEGIS")
+                .menu(&menu)
+                .on_menu_event(|h, _| show(h))
+                .build(app)?;
             let h = app.handle().clone();
             {
                 let s = app.state::<Mutex<App>>();
                 let mut a = s.lock().map_err(|e| e.to_string())?;
+                if db::get(&a.db, "password")?.is_some() {
+                    if let Err(e) = autostart::set(true) { db::log(&a.db, &e)?; }
+                }
                 if let Err(e) = firewall::apply(&a.rules()) { db::log(&a.db, &e)?; }
                 if let Some(dir) = db::get(&a.db, "folder")?.filter(|d| !d.is_empty()) {
                     match start_dlp(&h, &dir, &db::get(&a.db, "words")?.unwrap_or_default()) {
@@ -177,7 +227,19 @@ pub fn run() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export])
+        .on_window_event(|w, event| {
+            // Windows: closing hides to the tray, unless setup is pending or removal was authorised.
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let keep = w.state::<Mutex<App>>().lock()
+                    .map(|a| !a.released && db::get(&a.db, "password").ok().flatten().is_some())
+                    .unwrap_or(false);
+                if cfg!(windows) && keep {
+                    api.prevent_close();
+                    let _ = w.hide();
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export, new_codes, reset_totp])
         .run(tauri::generate_context!())
         .expect("failed to start IRONVALE AEGIS");
 }

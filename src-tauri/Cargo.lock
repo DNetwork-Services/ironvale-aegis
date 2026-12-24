@@ -1612,11 +1612,12 @@ checksum = "007d6e6b91097094791302ccc6cd0588e0700ddac5c6829035bcd71eff4dc433"
 
 [[package]]
 name = "ironvale-aegis"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "notify",
  "rand_core 0.6.4",
+ "regex",
  "rusqlite",
  "serde",
  "serde_json",

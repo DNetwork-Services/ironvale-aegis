@@ -15,3 +15,12 @@ pub fn totp(secret: &str) -> Result<TOTP, String> {
     let bytes = Secret::Encoded(secret.into()).to_bytes().map_err(|e| format!("{e:?}"))?;
     TOTP::new(Algorithm::SHA1, 6, 1, 30, bytes, Some("IRONVALE AEGIS".into()), "IT-Admin".into()).map_err(|e| e.to_string())
 }
+
+pub fn recovery_code() -> String {
+    use argon2::password_hash::rand_core::{OsRng, RngCore};
+    format!("{:016x}", OsRng.next_u64())
+}
+pub fn digest(code: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(code.trim().to_lowercase()))
+}
