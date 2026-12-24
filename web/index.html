@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IRONVALE AEGIS downloads</title>
+<style>:root{color-scheme:dark}body{margin:auto;max-width:720px;padding:24px;background:#090D16;color:#e2e8f0;font:16px/1.6 system-ui,sans-serif}a{color:#06B6D4}li.mine{border-left:4px solid #06B6D4;padding-left:8px}code{overflow-wrap:anywhere}</style>
+<h1>IRONVALE AEGIS</h1><p>Offline endpoint protection. Developed by Deepak Nemade.</p>
+<h2>Download</h2><p id="note">Checking for the latest release…</p><ul id="list"></ul>
+<h2>Install</h2><ol><li>Download the installer for your system (highlighted).</li><li>Compare its SHA-256, then install.</li><li>Run as administrator and complete IT setup.</li></ol>
+<h2>Uninstall</h2><ol><li>Run as administrator.</li><li>Choose Restore OS defaults, with password and authenticator code.</li><li>Close the app and uninstall it.</li></ol>
+<footer>Developed by Deepak Nemade</footer>
+<script>
+const REPO = "OWNER/REPO";
+const ua = navigator.userAgent;
+const mine = /Windows/.test(ua) ? /\.(msi|exe)$/ : /Mac/.test(ua) ? /\.dmg$/ : /\.(deb|AppImage)$/;
+const note = document.getElementById("note");
+fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(rel => {
+  note.textContent = "Version " + rel.tag_name;
+  for (const f of rel.assets.filter(f => /\.(msi|exe|dmg|deb|AppImage)$/.test(f.name))) {
+    const li = document.createElement("li"), a = document.createElement("a"), c = document.createElement("code");
+    a.href = f.browser_download_url; a.textContent = f.name;
+    c.textContent = f.digest || "checksum not available";
+    if (mine.test(f.name)) li.className = "mine";
+    li.append(a, ` (${(f.size / 1048576).toFixed(1)} MB) `, c);
+    document.getElementById("list").append(li);
+  }
+}).catch(() => { note.textContent = "No published release found yet."; });
+</script></html>
