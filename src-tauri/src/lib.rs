@@ -12,6 +12,7 @@ use tauri::{
     tray::TrayIconBuilder,
     Manager, State,
 };
+use tauri_plugin_notification::NotificationExt;
 
 struct App {
     db: Connection,
@@ -131,7 +132,7 @@ fn setup(s: S, password: String) -> Result<(String, String), String> {
     }
     let secret = auth::new_secret()?;
     let qr = auth::totp(&secret)?.get_qr_base64()?;
-    db::set(&a.db, "totp", &secret)?;
+    db::set(&a.db, "totp", &security::secret::seal(&secret)?)?;
     db::set(&a.db, "password", &auth::hash(&password)?)?;
     db::log(&a.db, "Admin setup completed")?;
     Ok((qr, secret))
@@ -163,7 +164,7 @@ fn exception(s: S, code: String) -> Result<(), String> {
     a.ready()?;
     let secret = db::get(&a.db, "totp")?.ok_or("Run setup first")?;
     let good = code != a.last_code
-        && auth::totp(&secret)?
+        && auth::totp(&security::secret::open(&secret)?)?
             .check_current(&code)
             .map_err(|e| e.to_string())?;
     a.guard(good)?;
@@ -182,7 +183,7 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     let secret = db::get(&a.db, "totp")?.ok_or("Run setup first")?;
     let good = auth::verify(&password, &hash)
         && code != a.last_code
-        && auth::totp(&secret)?
+        && auth::totp(&security::secret::open(&secret)?)?
             .check_current(&code)
             .map_err(|e| e.to_string())?;
     a.guard(good)?;
@@ -190,6 +191,7 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     cleanup::restore()?;
     a.watcher = None;
     db::set(&a.db, "rules", "")?;
+    db::set(&a.db, "auto_folder", "")?;
     db::set(&a.db, "sites", "")?;
     db::set(&a.db, "apps", "")?;
     db::set(&a.db, "folder", "")?;
@@ -206,9 +208,11 @@ fn start_dlp(
     words: &str,
 ) -> Result<notify::RecommendedWatcher, String> {
     let h = h.clone();
+    let alert_handle = h.clone();
     dlp::watch(dir, words, move |path| {
         if let Ok(a) = h.state::<Mutex<App>>().lock() {
             let _ = db::log(&a.db, &format!("DLP alert: {path}"));
+            notify_user(&alert_handle, "A sensitive file alert was recorded");
         }
     })
 }
@@ -292,7 +296,7 @@ fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, Strin
     }
     let secret = auth::new_secret()?;
     let qr = auth::totp(&secret)?.get_qr_base64()?;
-    db::set(&a.db, "totp", &secret)?;
+    db::set(&a.db, "totp", &security::secret::seal(&secret)?)?;
     db::set(&a.db, "recovery", &hashes.join(","))?;
     db::log(&a.db, "Authenticator reset with a recovery code")?;
     Ok((qr, secret))
@@ -340,6 +344,95 @@ fn find_duplicates(s: S, password: String, folder: String) -> Result<Vec<Vec<Str
     s.lock().map_err(|e| e.to_string())?.admin(&password)?;
     security::duplicates::find(&folder)
 }
+#[derive(serde::Serialize)]
+struct AutoScan {
+    folder: String,
+    minutes: u64,
+    last: u64,
+    groups: Vec<Vec<String>>,
+}
+#[tauri::command]
+fn set_auto_scan(s: S, password: String, folder: String, minutes: u64) -> Result<(), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    let folder = folder.trim();
+    if !folder.is_empty() && !std::path::Path::new(folder).is_dir() {
+        return Err("Folder not found".into());
+    }
+    db::set(&a.db, "auto_folder", folder)?;
+    db::set(&a.db, "auto_minutes", &minutes.max(15).to_string())?;
+    db::set(&a.db, "auto_last", "0")?;
+    db::set(&a.db, "auto_groups", "[]")?;
+    db::log(&a.db, &format!("Automatic duplicate scan set: {folder}"))
+}
+#[tauri::command]
+fn auto_scan_result(s: S, password: String) -> Result<AutoScan, String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    let groups = db::get(&a.db, "auto_groups")?.unwrap_or_default();
+    Ok(AutoScan {
+        folder: db::get(&a.db, "auto_folder")?.unwrap_or_default(),
+        minutes: a.num("auto_minutes"),
+        last: a.num("auto_last"),
+        groups: serde_json::from_str(&groups).unwrap_or_default(),
+    })
+}
+/// Runs a scan when due. The lock is not held while files are read.
+fn scan_if_due(h: &tauri::AppHandle) -> Result<(), String> {
+    let state = h.state::<Mutex<App>>();
+    let folder = {
+        let a = state.lock().map_err(|e| e.to_string())?;
+        let folder = db::get(&a.db, "auto_folder")?.unwrap_or_default();
+        if folder.is_empty() || now() < a.num("auto_last") + a.num("auto_minutes") * 60 {
+            return Ok(());
+        }
+        folder
+    };
+    let found = security::duplicates::find(&folder);
+    let a = state.lock().map_err(|e| e.to_string())?;
+    // The schedule may have changed during the scan.
+    if db::get(&a.db, "auto_folder")?.unwrap_or_default() != folder {
+        return Ok(());
+    }
+    db::set(&a.db, "auto_last", &now().to_string())?;
+    let groups = match found {
+        Ok(g) => g,
+        Err(e) => return db::log(&a.db, &format!("Duplicate scan failed: {e}")),
+    };
+    let old: Vec<Vec<String>> =
+        serde_json::from_str(&db::get(&a.db, "auto_groups")?.unwrap_or_default())
+            .unwrap_or_default();
+    if old.len() != groups.len() {
+        db::log(
+            &a.db,
+            &format!("Duplicate scan: {} sets in {folder}", groups.len()),
+        )?;
+        notify_user(h, "Duplicate files changed. See the Files tab.");
+    }
+    db::set(
+        &a.db,
+        "auto_groups",
+        &serde_json::to_string(&groups).map_err(|e| e.to_string())?,
+    )
+}
+fn notify_user(h: &tauri::AppHandle, body: &str) {
+    let _ = h
+        .notification()
+        .builder()
+        .title("IRONVALE AEGIS")
+        .body(body)
+        .show();
+}
+#[tauri::command(async)]
+fn discover(s: S, password: String, folder: String) -> Result<Vec<String>, String> {
+    s.lock().map_err(|e| e.to_string())?.admin(&password)?;
+    security::discovery::scan(&folder)
+}
+#[tauri::command(async)]
+fn inventory(s: S, password: String) -> Result<Vec<String>, String> {
+    s.lock().map_err(|e| e.to_string())?.admin(&password)?;
+    security::inventory::collect()
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -354,6 +447,7 @@ pub fn run() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|h, _, _| show(h)));
     }
     builder
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -374,6 +468,18 @@ pub fn run() {
                 .menu(&menu)
                 .on_menu_event(|h, _| show(h))
                 .build(app)?;
+            let scanner = app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(Duration::from_secs(20));
+                let _ = scan_if_due(&scanner);
+            });
+            {
+                let s = app.state::<Mutex<App>>();
+                let a = s.lock().map_err(|e| e.to_string())?;
+                if let Some(v) = db::get(&a.db, "totp")?.filter(|v| !v.starts_with("dp:")) {
+                    db::set(&a.db, "totp", &security::secret::seal(&v)?)?;
+                }
+            }
             let h = app.handle().clone();
             {
                 let s = app.state::<Mutex<App>>();
@@ -432,6 +538,10 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            discover,
+            inventory,
+            set_auto_scan,
+            auto_scan_result,
             find_duplicates,
             status,
             setup,

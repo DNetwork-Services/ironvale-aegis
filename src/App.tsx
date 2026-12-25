@@ -5,12 +5,13 @@ import type { Status } from "./lib/types";
 import Decommission from "./pages/Decommission";
 import Network from "./pages/Network";
 import Files from "./pages/Files";
+import Insights from "./pages/Insights";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
 import Quit from "./pages/Quit";
 
 
-const PAGES = ["Overview", "USB", "Network", "Files", "Blocking", "Audit log", "Settings"];
+const PAGES = ["Overview", "USB", "Network", "Files", "Blocking", "Insights", "Audit log", "Settings"];
 
 export default function App() {
   const [page, setPage] = useState(PAGES[0]);
@@ -67,6 +68,7 @@ export default function App() {
         {page === "Network" && <Network run={run} rules={s.rules} />}
         {page === "Files" && <Files run={run} folder={s.folder} />}
         {page === "Blocking" && <Controls run={run} sites={s.sites} apps={s.apps} />}
+        {page === "Insights" && <Insights run={run} />}
         {page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
         {page === "Settings" && <><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
       </>)}

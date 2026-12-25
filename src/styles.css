@@ -36,3 +36,4 @@ ul{max-height:260px;overflow:auto;padding-left:18px}li{overflow-wrap:anywhere;pa
 footer{text-align:center;margin-top:24px}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+select{font:inherit;background:#0a1020;color:inherit;border:1px solid #2c3b5c;border-radius:8px;padding:9px 12px;margin:0 8px 8px 0}

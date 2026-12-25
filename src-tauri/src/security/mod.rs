@@ -1,7 +1,10 @@
 pub mod autostart;
 pub mod cleanup;
 pub mod control;
+pub mod discovery;
 pub mod dlp;
 pub mod duplicates;
 pub mod firewall;
+pub mod inventory;
+pub mod secret;
 pub mod usb;

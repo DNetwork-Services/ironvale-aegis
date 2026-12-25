@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Run } from "../lib/types";
+import AutoScan from "./AutoScan";
 
 export default function Files({ run, folder }: { run: Run; folder: string }) {
   const [password, setPassword] = useState("");
@@ -15,6 +16,7 @@ export default function Files({ run, folder }: { run: Run; folder: string }) {
         <h2>Admin password</h2>
         <input type="password" placeholder="Needed for every action here" value={password} onChange={(e) => setPassword(e.target.value)} />
       </section>
+      <AutoScan run={run} password={password} />
       <section>
         <h2>Find duplicate files</h2>
         <p>Lists files with identical content, even if their names differ. Nothing is deleted.</p>
