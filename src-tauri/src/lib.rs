@@ -188,6 +188,16 @@ fn set_controls(s: S, password: String, sites: Vec<String>, apps: Vec<String>) -
     db::set(&a.db, "apps", &apps.join(","))?;
     db::log(&a.db, &format!("Blocked sites: {} | Blocked apps: {}", sites.join(" "), apps.join(" ")))
 }
+#[tauri::command]
+fn quit(h: tauri::AppHandle, s: S, password: String) -> Result<(), String> {
+    {
+        let mut a = s.lock().map_err(|e| e.to_string())?;
+        a.admin(&password)?;
+        db::log(&a.db, "Application closed by admin")?;
+    }
+    h.exit(0);
+    Ok(())
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -196,7 +206,12 @@ fn show(h: &tauri::AppHandle) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    if cfg!(windows) {
+        // A second launch brings the running window forward.
+        builder = builder.plugin(tauri_plugin_single_instance::init(|h, _, _| show(h)));
+    }
+    builder
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -257,7 +272,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export, new_codes, reset_totp, set_controls])
+        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export, new_codes, reset_totp, set_controls, quit])
         .run(tauri::generate_context!())
         .expect("failed to start IRONVALE AEGIS");
 }

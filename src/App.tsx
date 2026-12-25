@@ -4,7 +4,10 @@ import AegisLogo from "./components/AegisLogo";
 
 type Status = { setup: boolean; block: boolean; seconds_left: number; elevated: boolean; logs: string[]; rules: string[]; folder: string; sites: string[]; apps: string[] };
 
+const PAGES = ["Overview", "USB", "Network and files", "Blocking", "Audit log", "Settings"];
+
 export default function App() {
+  const [page, setPage] = useState(PAGES[0]);
   const [s, setS] = useState<Status>();
   const [pw, setPw] = useState("");
   const [code, setCode] = useState("");
@@ -38,21 +41,27 @@ export default function App() {
           </>)}
         </section>
       ) : (<>
-        <section className={state}>
-          <h2>USB storage is {left ? `temporarily allowed, ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : s.block ? "blocked" : "allowed"}</h2>
-          <input type="password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} />
-          <button onClick={async () => { await run("set_block", { password: pw, block: !s.block }); setPw(""); }}>{s.block ? "Allow USB storage" : "Block USB storage"}</button>
-        </section>
-        <section>
-          <h2>Need USB for one hour?</h2>
-          <input inputMode="numeric" maxLength={6} placeholder="6-digit code from IT" value={code} onChange={(e) => setCode(e.target.value)} />
-          <button onClick={async () => { await run("exception", { code }); setCode(""); }}>Unlock for 1 hour</button>
-        </section>
-        <Policies run={run} rules={s.rules} folder={s.folder} />
-        <Controls run={run} sites={s.sites} apps={s.apps} />
-        <Recovery run={run} />
-        <Decommission run={run} />
-        <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>
+        <nav>{PAGES.map((p) => <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{p}</button>)}</nav>
+        {page === "Overview" && <div className="tiles">
+          {([["USB storage", left ? "Temporary pass" : s.block ? "Blocked" : "Allowed"], ["Ports blocked", s.rules.length], ["Websites blocked", s.sites.length], ["Applications blocked", s.apps.length], ["Watched folder", s.folder ? "Active" : "Not set"], ["Enforcement", s.elevated ? "Live" : "Simulation"]] as const).map(([k, v]) =>
+            <article key={k}><span>{k}</span><strong>{v}</strong></article>)}
+        </div>}
+        {page === "USB" && <>
+          <section className={state}>
+            <h2>USB storage is {left ? `temporarily allowed, ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : s.block ? "blocked" : "allowed"}</h2>
+            <input type="password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <button onClick={async () => { await run("set_block", { password: pw, block: !s.block }); setPw(""); }}>{s.block ? "Allow USB storage" : "Block USB storage"}</button>
+          </section>
+          <section>
+            <h2>Need USB for one hour?</h2>
+            <input inputMode="numeric" maxLength={6} placeholder="6-digit code from IT" value={code} onChange={(e) => setCode(e.target.value)} />
+            <button onClick={async () => { await run("exception", { code }); setCode(""); }}>Unlock for 1 hour</button>
+          </section>
+        </>}
+        {page === "Network and files" && <Policies run={run} rules={s.rules} folder={s.folder} />}
+        {page === "Blocking" && <Controls run={run} sites={s.sites} apps={s.apps} />}
+        {page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
+        {page === "Settings" && <><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
       </>)}
       <footer>Developed by <strong>Deepak Nemade</strong>, DevOps Engineer. © 2026</footer>
     </main>
@@ -125,7 +134,7 @@ function Recovery({ run }: { run: <T>(c: string, a: Record<string, unknown>) => 
       <button onClick={async () => { setQr(await run<[string, string]>("reset_totp", { password, recovery })); setRecovery(""); }}>Reset authenticator</button>
       {qr && <><img src={`data:image/png;base64,${qr[0]}`} alt="New authenticator QR code" width={200} /><p><code>{qr[1]}</code></p><button onClick={() => setQr(undefined)}>I have saved it</button></>}
       <h2>About</h2>
-      <p>IRONVALE AEGIS 0.3.0. Developed by Deepak Nemade. Folder keywords also accept <code>re:</code> patterns without commas.</p>
+      <p>IRONVALE AEGIS 0.4.0. Developed by Deepak Nemade. Folder keywords also accept <code>re:</code> patterns without commas.</p>
     </section>
   );
 }
@@ -145,6 +154,18 @@ function Controls({ run, sites, apps }: { run: <T>(c: string, a: Record<string, 
       <p><input placeholder="utorrent.exe" value={app} onChange={(e) => setApp(e.target.value)} />
         <button onClick={() => save(sites, [...apps, app.trim()])}>Block application</button></p>
       {apps.map((x) => <button key={x} onClick={() => save(sites, apps.filter((y) => y !== x))}>Allow {x}</button>)}
+    </section>
+  );
+}
+
+function Quit({ run }: { run: <T>(c: string, a: Record<string, unknown>) => Promise<T | undefined> }) {
+  const [password, setPassword] = useState("");
+  return (
+    <section>
+      <h2>Quit application</h2>
+      <p>Application blocking and timed re-locking stop until the app starts again.</p>
+      <input type="password" placeholder="Admin password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <button onClick={() => run("quit", { password })}>Quit</button>
     </section>
   );
 }
