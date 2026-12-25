@@ -30,6 +30,25 @@ fn check_elevated() -> bool {
             .unwrap_or(false)
     }
 }
+static APPROVED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// A USB ID such as 0781:5567.
+pub fn valid_id(id: &str) -> bool {
+    id.split_once(':').is_some_and(|(v, p)| {
+        [v, p]
+            .iter()
+            .all(|x| x.len() == 4 && x.chars().all(|c| c.is_ascii_hexdigit()))
+    })
+}
+pub fn set_approved(ids: &[String]) {
+    if let Ok(mut list) = APPROVED.lock() {
+        *list = ids
+            .iter()
+            .filter(|i| valid_id(i))
+            .map(|i| i.to_lowercase())
+            .collect();
+    }
+}
 /// Ok(true) = enforced, Ok(false) = simulation only.
 pub fn apply(block: bool) -> Result<bool, String> {
     if !elevated() {
@@ -55,7 +74,12 @@ pub fn apply(block: bool) -> Result<bool, String> {
         let p = "/etc/udev/rules.d/99-ironvale-aegis-usb.rules";
         if block {
             // Deauthorise mass-storage interfaces only; HID stays usable.
-            std::fs::write(p, "ACTION==\"add\", SUBSYSTEM==\"usb\", ATTR{bInterfaceClass}==\"08\", ATTR{authorized}=\"0\"\n").map_err(|e| e.to_string())?;
+            let allow: String = APPROVED.lock().map_err(|e| e.to_string())?.iter()
+                .filter_map(|id| id.split_once(':'))
+                .map(|(v, d)| format!("ATTRS{{idVendor}}==\"{v}\", ATTRS{{idProduct}}==\"{d}\", GOTO=\"aegis_end\"\n"))
+                .collect();
+            let rules = format!("ACTION!=\"add\", GOTO=\"aegis_end\"\nSUBSYSTEM!=\"usb\", GOTO=\"aegis_end\"\n{allow}ATTR{{bInterfaceClass}}==\"08\", ATTR{{authorized}}=\"0\"\nLABEL=\"aegis_end\"\n");
+            std::fs::write(p, rules).map_err(|e| e.to_string())?;
         } else if std::path::Path::new(p).exists() {
             std::fs::remove_file(p).map_err(|e| e.to_string())?;
         }

@@ -1,5 +1,6 @@
 mod auth;
 mod db;
+mod policy;
 mod security;
 use rusqlite::Connection;
 use security::{autostart, cleanup, control, dlp, firewall, usb};
@@ -44,6 +45,7 @@ impl App {
     fn guard(&mut self, good: bool) -> Result<(), String> {
         if good {
             self.fails = 0;
+            db::set(&self.db, "fails", "0")?;
             return Ok(());
         }
         self.fails += 1;
@@ -51,6 +53,8 @@ impl App {
             self.locked_until = now() + 60;
             self.fails = 0;
         }
+        db::set(&self.db, "fails", &self.fails.to_string())?;
+        db::set(&self.db, "locked", &self.locked_until.to_string())?;
         db::log(&self.db, "Failed authentication")?;
         Err("Incorrect credentials".into())
     }
@@ -191,6 +195,8 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     cleanup::restore()?;
     a.watcher = None;
     db::set(&a.db, "rules", "")?;
+    db::set(&a.db, "approved", "")?;
+    usb::set_approved(&[]);
     db::set(&a.db, "auto_folder", "")?;
     db::set(&a.db, "sites", "")?;
     db::set(&a.db, "apps", "")?;
@@ -433,6 +439,62 @@ fn inventory(s: S, password: String) -> Result<Vec<String>, String> {
     s.lock().map_err(|e| e.to_string())?.admin(&password)?;
     security::inventory::collect()
 }
+#[tauri::command]
+fn set_approved(s: S, password: String, ids: Vec<String>) -> Result<(), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    if !ids.iter().all(|i| usb::valid_id(i)) {
+        return Err("Use IDs such as 0781:5567".into());
+    }
+    db::set(&a.db, "approved", &ids.join(","))?;
+    usb::set_approved(&ids);
+    usb::apply(a.blocking())?;
+    db::log(&a.db, &format!("Approved USB list: {}", ids.join(" ")))
+}
+#[tauri::command]
+fn export_policy(h: tauri::AppHandle, s: S, password: String) -> Result<String, String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    let p = policy::Policy {
+        block_usb: a.num("block") == 1,
+        rules: a.rules(),
+        sites: a.list("sites"),
+        apps: a.list("apps"),
+        keywords: db::get(&a.db, "words")?.unwrap_or_default(),
+        approved_usb: a.list("approved"),
+    };
+    let path = h
+        .path()
+        .download_dir()
+        .map_err(|e| e.to_string())?
+        .join("ironvale-policy.json");
+    let json = serde_json::to_string_pretty(&p).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
+}
+#[tauri::command]
+fn import_policy(s: S, password: String, json: String) -> Result<(), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    let p: policy::Policy = serde_json::from_str(&json).map_err(|_| "Not a valid policy file")?;
+    p.validate()?;
+    usb::set_approved(&p.approved_usb);
+    usb::apply(p.block_usb)?;
+    firewall::apply(&p.rules)?;
+    security::control::sites(&p.sites)?;
+    for (key, value) in [
+        ("block", String::from(if p.block_usb { "1" } else { "0" })),
+        ("until", "0".into()),
+        ("rules", p.rules.join(",")),
+        ("sites", p.sites.join(",")),
+        ("apps", p.apps.join(",")),
+        ("words", p.keywords),
+        ("approved", p.approved_usb.join(",")),
+    ] {
+        db::set(&a.db, key, &value)?;
+    }
+    db::log(&a.db, "Policy imported")
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -459,6 +521,10 @@ pub fn run() {
                 released: false,
                 watcher: None,
             };
+            let mut state = state;
+            state.fails = state.num("fails") as u32;
+            state.locked_until = state.num("locked");
+            usb::set_approved(&state.list("approved"));
             app.manage(Mutex::new(state));
             let open = MenuItem::with_id(app, "open", "Open IRONVALE AEGIS", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open])?;
@@ -538,6 +604,9 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            set_approved,
+            export_policy,
+            import_policy,
             discover,
             inventory,
             set_auto_scan,

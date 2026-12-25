@@ -6,6 +6,7 @@ import Decommission from "./pages/Decommission";
 import Network from "./pages/Network";
 import Files from "./pages/Files";
 import Insights from "./pages/Insights";
+import Policy from "./pages/Policy";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
 import Quit from "./pages/Quit";
@@ -70,7 +71,7 @@ export default function App() {
         {page === "Blocking" && <Controls run={run} sites={s.sites} apps={s.apps} />}
         {page === "Insights" && <Insights run={run} />}
         {page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
-        {page === "Settings" && <><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
+        {page === "Settings" && <><Policy run={run} /><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
       </>)}
       <footer>Developed by <strong>Deepak Nemade</strong>, DevOps Engineer. © 2026</footer>
     </main>
