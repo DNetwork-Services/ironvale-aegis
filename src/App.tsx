@@ -3,13 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import AegisLogo from "./components/AegisLogo";
 import type { Status } from "./lib/types";
 import Decommission from "./pages/Decommission";
-import Policies from "./pages/Policies";
+import Network from "./pages/Network";
+import Files from "./pages/Files";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
 import Quit from "./pages/Quit";
 
 
-const PAGES = ["Overview", "USB", "Network and files", "Blocking", "Audit log", "Settings"];
+const PAGES = ["Overview", "USB", "Network", "Files", "Blocking", "Audit log", "Settings"];
 
 export default function App() {
   const [page, setPage] = useState(PAGES[0]);
@@ -63,7 +64,8 @@ export default function App() {
             <button onClick={async () => { await run("exception", { code }); setCode(""); }}>Unlock for 1 hour</button>
           </section>
         </>}
-        {page === "Network and files" && <Policies run={run} rules={s.rules} folder={s.folder} />}
+        {page === "Network" && <Network run={run} rules={s.rules} />}
+        {page === "Files" && <Files run={run} folder={s.folder} />}
         {page === "Blocking" && <Controls run={run} sites={s.sites} apps={s.apps} />}
         {page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
         {page === "Settings" && <><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}

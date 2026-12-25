@@ -334,6 +334,12 @@ fn quit(h: tauri::AppHandle, s: S, password: String) -> Result<(), String> {
     h.exit(0);
     Ok(())
 }
+/// Runs off the main thread; the lock is released before scanning.
+#[tauri::command(async)]
+fn find_duplicates(s: S, password: String, folder: String) -> Result<Vec<Vec<String>>, String> {
+    s.lock().map_err(|e| e.to_string())?.admin(&password)?;
+    security::duplicates::find(&folder)
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -426,6 +432,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            find_duplicates,
             status,
             setup,
             set_block,
