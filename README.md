@@ -1,38 +1,87 @@
+<div align="center">
+<img src="app-icon.svg" width="120" alt="IRONVALE AEGIS">
+
 # IRONVALE AEGIS
-Offline endpoint USB control. **Developed by Deepak Nemade**, DevOps Engineer.
+**Offline endpoint protection for computers without a central server**
 
-## Run
-Needs Node 20+, Rust and the Tauri v2 prerequisites.
+![Version](https://img.shields.io/badge/version-0.5.0-06B6D4) ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-111827) ![License](https://img.shields.io/badge/license-MIT-10B981) ![Status](https://img.shields.io/badge/status-beta-F59E0B)
 
-    npm install
-    npm run tauri icon path/to/logo.png   # square PNG, needed once
-    npm run tauri dev
+Developed by **Deepak Nemade**
 
-Build installers with `npm run tauri build`. Run elevated to enforce policy.
+[Download](https://dnetwork-services.github.io/ironvale-aegis/) · [Releases](https://github.com/DNetwork-Services/ironvale-aegis/releases)
+</div>
 
-## IT procedure
-1. IT completes first-run setup on each laptop before handover.
-2. Give staff standard (non-admin) accounts, or they can bypass the block.
-3. For an exception, IT reads the current code for that laptop over the phone.
+> [!WARNING]
+> Beta software. Test on a spare computer first. It works alongside antivirus and does not replace it.
 
-## Clean uninstall
-1. Run the app as administrator.
-2. Under **Prepare for clean uninstall**, enter the admin password and a current code.
-3. Close the app, then remove it through your OS.
-4. Delete the app data folder `com.deepaknemade.ironvaleaegis` to erase the database and audit log.
+## ✨ Features
+- USB storage blocking, with a one-hour pass by authenticator code
+- Port, website and application blocking
+- Folder alerts by keyword or regex
+- Hash-chained audit log with CSV and JSON export
+- Admin password, recovery codes and password-protected quit
 
-This restores the OS default (USB allowed), even if USB was blocked before installation.
+## 📥 Install
+**Windows**
+1. Download `x64-setup.exe` from Releases.
+2. Compare `Get-FileHash <file>` with the SHA-256 on the release.
+3. The installer is unsigned. If the values match, choose **More info → Run anyway**.
+4. Open the app and approve the administrator prompt.
 
-## Release and download page
-1. Set `REPO` in `web/index.html` to `owner/repo`.
-2. In GitHub, set Pages source to **GitHub Actions**.
-3. Push a tag such as `v0.1.0`, then publish the draft release.
+**Linux (Ubuntu 24.04)**
+```bash
+sha256sum *amd64.deb
+sudo apt install ./*amd64.deb nftables
+sudo -E ironvale-aegis
+```
 
-## Status
-Included: admin password, TOTP exception, USB block (Windows, Linux), port blocks (Windows, Linux nftables), folder keyword alerts, CSV/JSON export, uninstall rollback, download page, workflows.
-Pending: USB whitelist and read-only, macOS USB and firewall enforcement, regex and copy-to-USB detection, system tray, recovery codes, About and splash screens, multi-page UI.
+## 🚀 First-time setup
+1. Create an admin password (10 characters or more).
+2. Scan the QR code with an authenticator app.
+3. Open **Settings**, create recovery codes and store them offline.
+4. Apply your USB, port and blocking rules.
+5. Give staff standard accounts.
 
-## Limits
-Installers are unsigned. Reconnect drives after changing policy. Phones in MTP mode are not blocked. The TOTP secret is stored unencrypted. Blocking SMB stops file shares.
+## 📖 Daily use
+| Task | Steps |
+|---|---|
+| Block or allow USB | **USB** → admin password → block or allow |
+| One-hour pass | **USB** → code read out by IT → **Unlock for 1 hour** |
+| Block a port | **Network and files** → password → preset, or type `udp/69` |
+| Watch a folder | **Network and files** → password → full path and keywords → **Watch folder** |
+| Block a site or program | **Blocking** tab, see the [guide](docs/BLOCKING.md) |
+| Export a report | **Network and files** → password → **Export audit report** (saved to Downloads) |
+| Quit | **Settings** → password → **Quit** |
 
-📘 [How to block and unblock websites and applications](docs/BLOCKING.md)
+## 🧹 Uninstall
+1. **Settings → Prepare for clean uninstall**: enter the password and authenticator code.
+2. **Settings → Quit**, then uninstall through your system.
+3. To erase logs, delete the `com.deepaknemade.ironvaleaegis` data folder.
+
+## 🛠️ Build from source
+1. Install Git, Node.js 20+ and Rust 1.92+.
+2. Windows: add Microsoft C++ Build Tools and WebView2. Linux:
+   `sudo apt install build-essential libwebkit2gtk-4.1-dev librsvg2-dev patchelf libayatana-appindicator3-dev`
+3. Run:
+   ```bash
+   git clone https://github.com/DNetwork-Services/ironvale-aegis
+   cd ironvale-aegis
+   npm install
+   npm run tauri dev
+   ```
+4. `npm run tauri build` creates installers in `src-tauri/target/release/bundle/`.
+
+## 📦 Release
+Raise the version in `package.json`, `Cargo.toml` and `tauri.conf.json`, push, then run **Actions → release**.
+
+## 🗂️ Layout
+`src/` interface, `src-tauri/` Rust backend, `docs/` website and guides.
+
+## ⚠️ Known limits
+- No USB whitelist or read-only mode, and no macOS enforcement.
+- Phones in MTP mode are not blocked. Copies to USB are not tracked.
+- Administrators can bypass protection. On Linux, closing the window quits without a password.
+- The authenticator secret is stored unencrypted.
+
+## 📄 License
+[MIT](LICENSE), without warranty. See [SECURITY.md](SECURITY.md) and [CHANGELOG.md](CHANGELOG.md).

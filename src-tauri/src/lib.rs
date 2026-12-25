@@ -3,56 +3,132 @@ mod db;
 mod security;
 use rusqlite::Connection;
 use security::{autostart, cleanup, control, dlp, firewall, usb};
-use std::{sync::Mutex, time::{Duration, SystemTime, UNIX_EPOCH}};
-use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager, State};
+use std::{
+    sync::Mutex,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+    Manager, State,
+};
 
-struct App { db: Connection, fails: u32, locked_until: u64, last_code: String, released: bool, watcher: Option<notify::RecommendedWatcher> }
+struct App {
+    db: Connection,
+    fails: u32,
+    locked_until: u64,
+    last_code: String,
+    released: bool,
+    watcher: Option<notify::RecommendedWatcher>,
+}
 type S<'a> = State<'a, Mutex<App>>;
-fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
+fn now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
 
 impl App {
-    fn num(&self, k: &str) -> u64 { db::get(&self.db, k).ok().flatten().and_then(|v| v.parse().ok()).unwrap_or(0) }
-    fn blocking(&self) -> bool { self.num("block") == 1 && self.num("until") <= now() }
+    fn num(&self, k: &str) -> u64 {
+        db::get(&self.db, k)
+            .ok()
+            .flatten()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    }
+    fn blocking(&self) -> bool {
+        self.num("block") == 1 && self.num("until") <= now()
+    }
     fn guard(&mut self, good: bool) -> Result<(), String> {
-        if good { self.fails = 0; return Ok(()); }
+        if good {
+            self.fails = 0;
+            return Ok(());
+        }
         self.fails += 1;
-        if self.fails >= 5 { self.locked_until = now() + 60; self.fails = 0; }
+        if self.fails >= 5 {
+            self.locked_until = now() + 60;
+            self.fails = 0;
+        }
         db::log(&self.db, "Failed authentication")?;
         Err("Incorrect credentials".into())
     }
     fn list(&self, k: &str) -> Vec<String> {
-        db::get(&self.db, k).ok().flatten().unwrap_or_default().split(',').filter(|v| !v.is_empty()).map(String::from).collect()
+        db::get(&self.db, k)
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .split(',')
+            .filter(|v| !v.is_empty())
+            .map(String::from)
+            .collect()
     }
     fn rules(&self) -> Vec<String> {
-        db::get(&self.db, "rules").ok().flatten().unwrap_or_default().split(',').filter(|r| !r.is_empty()).map(String::from).collect()
+        db::get(&self.db, "rules")
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .split(',')
+            .filter(|r| !r.is_empty())
+            .map(String::from)
+            .collect()
     }
     fn admin(&mut self, password: &str) -> Result<(), String> {
         self.ready()?;
-        let good = db::get(&self.db, "password")?.map(|h| auth::verify(password, &h)).unwrap_or(false);
+        let good = db::get(&self.db, "password")?
+            .map(|h| auth::verify(password, &h))
+            .unwrap_or(false);
         self.guard(good)?;
         self.released = false;
         Ok(())
     }
     fn ready(&self) -> Result<(), String> {
-        if now() < self.locked_until { Err("Too many attempts. Wait 60 seconds.".into()) } else { Ok(()) }
+        if now() < self.locked_until {
+            Err("Too many attempts. Wait 60 seconds.".into())
+        } else {
+            Ok(())
+        }
     }
 }
 
 #[derive(serde::Serialize)]
-struct Status { setup: bool, block: bool, seconds_left: u64, elevated: bool, logs: Vec<String>, rules: Vec<String>, folder: String, sites: Vec<String>, apps: Vec<String> }
+struct Status {
+    setup: bool,
+    block: bool,
+    seconds_left: u64,
+    elevated: bool,
+    logs: Vec<String>,
+    rules: Vec<String>,
+    folder: String,
+    sites: Vec<String>,
+    apps: Vec<String>,
+}
 
 #[tauri::command]
 fn status(s: S) -> Result<Status, String> {
     let a = s.lock().map_err(|e| e.to_string())?;
-    Ok(Status { setup: db::get(&a.db, "password")?.is_some(), block: a.num("block") == 1,
-        seconds_left: a.num("until").saturating_sub(now()), elevated: usb::elevated(), logs: db::recent(&a.db)?, rules: a.rules(), folder: db::get(&a.db, "folder")?.unwrap_or_default(), sites: a.list("sites"), apps: a.list("apps") })
+    Ok(Status {
+        setup: db::get(&a.db, "password")?.is_some(),
+        block: a.num("block") == 1,
+        seconds_left: a.num("until").saturating_sub(now()),
+        elevated: usb::elevated(),
+        logs: db::recent(&a.db)?,
+        rules: a.rules(),
+        folder: db::get(&a.db, "folder")?.unwrap_or_default(),
+        sites: a.list("sites"),
+        apps: a.list("apps"),
+    })
 }
 /// Returns (QR PNG as base64, manual-entry secret). Works only once.
 #[tauri::command]
 fn setup(s: S, password: String) -> Result<(String, String), String> {
     let a = s.lock().map_err(|e| e.to_string())?;
-    if db::get(&a.db, "password")?.is_some() { return Err("Already set up".into()); }
-    if password.len() < 10 { return Err("Use at least 10 characters".into()); }
+    if db::get(&a.db, "password")?.is_some() {
+        return Err("Already set up".into());
+    }
+    if password.len() < 10 {
+        return Err("Use at least 10 characters".into());
+    }
     let secret = auth::new_secret()?;
     let qr = auth::totp(&secret)?.get_qr_base64()?;
     db::set(&a.db, "totp", &secret)?;
@@ -64,12 +140,21 @@ fn setup(s: S, password: String) -> Result<(String, String), String> {
 fn set_block(s: S, password: String, block: bool) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.ready()?;
-    let good = db::get(&a.db, "password")?.map(|h| auth::verify(&password, &h)).unwrap_or(false);
+    let good = db::get(&a.db, "password")?
+        .map(|h| auth::verify(&password, &h))
+        .unwrap_or(false);
     a.guard(good)?;
     usb::apply(block)?;
     db::set(&a.db, "block", if block { "1" } else { "0" })?;
     db::set(&a.db, "until", "0")?;
-    db::log(&a.db, if block { "USB storage blocked" } else { "USB storage allowed" })
+    db::log(
+        &a.db,
+        if block {
+            "USB storage blocked"
+        } else {
+            "USB storage allowed"
+        },
+    )
 }
 /// A phone-issued TOTP code grants USB only; it never unlocks admin settings.
 #[tauri::command]
@@ -77,7 +162,10 @@ fn exception(s: S, code: String) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.ready()?;
     let secret = db::get(&a.db, "totp")?.ok_or("Run setup first")?;
-    let good = code != a.last_code && auth::totp(&secret)?.check_current(&code).map_err(|e| e.to_string())?;
+    let good = code != a.last_code
+        && auth::totp(&secret)?
+            .check_current(&code)
+            .map_err(|e| e.to_string())?;
     a.guard(good)?;
     a.last_code = code;
     usb::apply(false)?;
@@ -92,8 +180,11 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     a.ready()?;
     let hash = db::get(&a.db, "password")?.ok_or("Run setup first")?;
     let secret = db::get(&a.db, "totp")?.ok_or("Run setup first")?;
-    let good = auth::verify(&password, &hash) && code != a.last_code
-        && auth::totp(&secret)?.check_current(&code).map_err(|e| e.to_string())?;
+    let good = auth::verify(&password, &hash)
+        && code != a.last_code
+        && auth::totp(&secret)?
+            .check_current(&code)
+            .map_err(|e| e.to_string())?;
     a.guard(good)?;
     a.last_code = code;
     cleanup::restore()?;
@@ -109,23 +200,37 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     db::log(&a.db, "Policies rolled back for uninstall")
 }
 
-fn start_dlp(h: &tauri::AppHandle, dir: &str, words: &str) -> Result<notify::RecommendedWatcher, String> {
+fn start_dlp(
+    h: &tauri::AppHandle,
+    dir: &str,
+    words: &str,
+) -> Result<notify::RecommendedWatcher, String> {
     let h = h.clone();
     dlp::watch(dir, words, move |path| {
-        if let Ok(a) = h.state::<Mutex<App>>().lock() { let _ = db::log(&a.db, &format!("DLP alert: {path}")); }
+        if let Ok(a) = h.state::<Mutex<App>>().lock() {
+            let _ = db::log(&a.db, &format!("DLP alert: {path}"));
+        }
     })
 }
 #[tauri::command]
 fn set_rules(s: S, password: String, rules: Vec<String>) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
-    if rules.iter().any(|r| firewall::parse(r).is_none()) { return Err("Rules look like tcp/445 or udp/69".into()); }
+    if rules.iter().any(|r| firewall::parse(r).is_none()) {
+        return Err("Rules look like tcp/445 or udp/69".into());
+    }
     firewall::apply(&rules)?;
     db::set(&a.db, "rules", &rules.join(","))?;
     db::log(&a.db, &format!("Port rules set: {}", rules.join(" ")))
 }
 #[tauri::command]
-fn set_dlp(h: tauri::AppHandle, s: S, password: String, folder: String, words: String) -> Result<(), String> {
+fn set_dlp(
+    h: tauri::AppHandle,
+    s: S,
+    password: String,
+    folder: String,
+    words: String,
+) -> Result<(), String> {
     s.lock().map_err(|e| e.to_string())?.admin(&password)?;
     let w = start_dlp(&h, &folder, &words)?;
     let mut a = s.lock().map_err(|e| e.to_string())?;
@@ -142,9 +247,16 @@ fn export(h: tauri::AppHandle, s: S, password: String) -> Result<String, String>
     let rows = db::all(&a.db)?;
     let dir = h.path().download_dir().map_err(|e| e.to_string())?;
     let title = "IRONVALE AEGIS — Developed by Deepak Nemade";
-    let csv: String = rows.iter().map(|r| format!("\"{}\"\n", r.replace('"', "\"\""))).collect();
+    let csv: String = rows
+        .iter()
+        .map(|r| format!("\"{}\"\n", r.replace('"', "\"\"")))
+        .collect();
     let json = serde_json::json!({ "report": title, "events": rows }).to_string();
-    std::fs::write(dir.join("ironvale-audit.csv"), format!("\"{title}\"\n{csv}")).map_err(|e| e.to_string())?;
+    std::fs::write(
+        dir.join("ironvale-audit.csv"),
+        format!("\"{title}\"\n{csv}"),
+    )
+    .map_err(|e| e.to_string())?;
     std::fs::write(dir.join("ironvale-audit.json"), json).map_err(|e| e.to_string())?;
     Ok(dir.display().to_string())
 }
@@ -165,11 +277,19 @@ fn new_codes(s: S, password: String) -> Result<Vec<String>, String> {
 fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, String), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.ready()?;
-    let mut hashes: Vec<String> = db::get(&a.db, "recovery")?.unwrap_or_default().split(',').map(String::from).collect();
+    let mut hashes: Vec<String> = db::get(&a.db, "recovery")?
+        .unwrap_or_default()
+        .split(',')
+        .map(String::from)
+        .collect();
     let found = hashes.iter().position(|h| *h == auth::digest(&recovery));
-    let pass = db::get(&a.db, "password")?.map(|h| auth::verify(&password, &h)).unwrap_or(false);
+    let pass = db::get(&a.db, "password")?
+        .map(|h| auth::verify(&password, &h))
+        .unwrap_or(false);
     a.guard(pass && found.is_some())?;
-    if let Some(i) = found { hashes.remove(i); }
+    if let Some(i) = found {
+        hashes.remove(i);
+    }
     let secret = auth::new_secret()?;
     let qr = auth::totp(&secret)?.get_qr_base64()?;
     db::set(&a.db, "totp", &secret)?;
@@ -178,15 +298,31 @@ fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, Strin
     Ok((qr, secret))
 }
 #[tauri::command]
-fn set_controls(s: S, password: String, sites: Vec<String>, apps: Vec<String>) -> Result<(), String> {
+fn set_controls(
+    s: S,
+    password: String,
+    sites: Vec<String>,
+    apps: Vec<String>,
+) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
-    if !sites.iter().all(|v| control::valid_site(v)) { return Err("Enter sites like example.com".into()); }
-    if !apps.iter().all(|v| control::valid_app(v)) { return Err("Invalid or protected application name".into()); }
+    if !sites.iter().all(|v| control::valid_site(v)) {
+        return Err("Enter sites like example.com".into());
+    }
+    if !apps.iter().all(|v| control::valid_app(v)) {
+        return Err("Invalid or protected application name".into());
+    }
     control::sites(&sites)?;
     db::set(&a.db, "sites", &sites.join(","))?;
     db::set(&a.db, "apps", &apps.join(","))?;
-    db::log(&a.db, &format!("Blocked sites: {} | Blocked apps: {}", sites.join(" "), apps.join(" ")))
+    db::log(
+        &a.db,
+        &format!(
+            "Blocked sites: {} | Blocked apps: {}",
+            sites.join(" "),
+            apps.join(" ")
+        ),
+    )
 }
 #[tauri::command]
 fn quit(h: tauri::AppHandle, s: S, password: String) -> Result<(), String> {
@@ -215,7 +351,14 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let state = App { db: db::open(&dir.join("aegis.db"))?, fails: 0, locked_until: 0, last_code: String::new(), released: false, watcher: None };
+            let state = App {
+                db: db::open(&dir.join("aegis.db"))?,
+                fails: 0,
+                locked_until: 0,
+                last_code: String::new(),
+                released: false,
+                watcher: None,
+            };
             app.manage(Mutex::new(state));
             let open = MenuItem::with_id(app, "open", "Open IRONVALE AEGIS", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open])?;
@@ -230,10 +373,16 @@ pub fn run() {
                 let s = app.state::<Mutex<App>>();
                 let mut a = s.lock().map_err(|e| e.to_string())?;
                 if db::get(&a.db, "password")?.is_some() {
-                    if let Err(e) = autostart::set(true) { db::log(&a.db, &e)?; }
+                    if let Err(e) = autostart::set(true) {
+                        db::log(&a.db, &e)?;
+                    }
                 }
-                if let Err(e) = control::sites(&a.list("sites")) { db::log(&a.db, &e)?; }
-                if let Err(e) = firewall::apply(&a.rules()) { db::log(&a.db, &e)?; }
+                if let Err(e) = control::sites(&a.list("sites")) {
+                    db::log(&a.db, &e)?;
+                }
+                if let Err(e) = firewall::apply(&a.rules()) {
+                    db::log(&a.db, &e)?;
+                }
                 if let Some(dir) = db::get(&a.db, "folder")?.filter(|d| !d.is_empty()) {
                     match start_dlp(&h, &dir, &db::get(&a.db, "words")?.unwrap_or_default()) {
                         Ok(w) => a.watcher = Some(w),
@@ -251,7 +400,9 @@ pub fn run() {
                         if applied != Some(want) {
                             match usb::apply(want) {
                                 Ok(_) => applied = Some(want),
-                                Err(e) => { let _ = db::log(&a.db, &e); }
+                                Err(e) => {
+                                    let _ = db::log(&a.db, &e);
+                                }
                             }
                         }
                     }
@@ -263,7 +414,9 @@ pub fn run() {
         .on_window_event(|w, event| {
             // Windows: closing hides to the tray, unless setup is pending or removal was authorised.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let keep = w.state::<Mutex<App>>().lock()
+                let keep = w
+                    .state::<Mutex<App>>()
+                    .lock()
                     .map(|a| !a.released && db::get(&a.db, "password").ok().flatten().is_some())
                     .unwrap_or(false);
                 if cfg!(windows) && keep {
@@ -272,7 +425,20 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export, new_codes, reset_totp, set_controls, quit])
+        .invoke_handler(tauri::generate_handler![
+            status,
+            setup,
+            set_block,
+            exception,
+            decommission,
+            set_rules,
+            set_dlp,
+            export,
+            new_codes,
+            reset_totp,
+            set_controls,
+            quit
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start IRONVALE AEGIS");
 }
