@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import AegisLogo from "./components/AegisLogo";
 
-type Status = { setup: boolean; block: boolean; seconds_left: number; elevated: boolean; logs: string[]; rules: string[]; folder: string };
+type Status = { setup: boolean; block: boolean; seconds_left: number; elevated: boolean; logs: string[]; rules: string[]; folder: string; sites: string[]; apps: string[] };
 
 export default function App() {
   const [s, setS] = useState<Status>();
@@ -49,6 +49,7 @@ export default function App() {
           <button onClick={async () => { await run("exception", { code }); setCode(""); }}>Unlock for 1 hour</button>
         </section>
         <Policies run={run} rules={s.rules} folder={s.folder} />
+        <Controls run={run} sites={s.sites} apps={s.apps} />
         <Recovery run={run} />
         <Decommission run={run} />
         <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>
@@ -124,7 +125,26 @@ function Recovery({ run }: { run: <T>(c: string, a: Record<string, unknown>) => 
       <button onClick={async () => { setQr(await run<[string, string]>("reset_totp", { password, recovery })); setRecovery(""); }}>Reset authenticator</button>
       {qr && <><img src={`data:image/png;base64,${qr[0]}`} alt="New authenticator QR code" width={200} /><p><code>{qr[1]}</code></p><button onClick={() => setQr(undefined)}>I have saved it</button></>}
       <h2>About</h2>
-      <p>IRONVALE AEGIS 0.2.0. Developed by Deepak Nemade. Folder keywords also accept <code>re:</code> patterns without commas.</p>
+      <p>IRONVALE AEGIS 0.3.0. Developed by Deepak Nemade. Folder keywords also accept <code>re:</code> patterns without commas.</p>
+    </section>
+  );
+}
+
+function Controls({ run, sites, apps }: { run: <T>(c: string, a: Record<string, unknown>) => Promise<T | undefined>; sites: string[]; apps: string[] }) {
+  const [password, setPassword] = useState("");
+  const [site, setSite] = useState("");
+  const [app, setApp] = useState("");
+  const save = (s: string[], a: string[]) => run("set_controls", { password, sites: s, apps: a });
+  return (
+    <section>
+      <h2>Website and application blocking</h2>
+      <input type="password" placeholder="Admin password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      <p><input placeholder="example.com" value={site} onChange={(e) => setSite(e.target.value)} />
+        <button onClick={() => save([...sites, site.trim().toLowerCase()], apps)}>Block website</button></p>
+      {sites.map((x) => <button key={x} onClick={() => save(sites.filter((y) => y !== x), apps)}>Unblock {x}</button>)}
+      <p><input placeholder="utorrent.exe" value={app} onChange={(e) => setApp(e.target.value)} />
+        <button onClick={() => save(sites, [...apps, app.trim()])}>Block application</button></p>
+      {apps.map((x) => <button key={x} onClick={() => save(sites, apps.filter((y) => y !== x))}>Allow {x}</button>)}
     </section>
   );
 }

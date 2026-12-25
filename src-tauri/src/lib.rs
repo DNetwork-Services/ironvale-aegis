@@ -2,7 +2,7 @@ mod auth;
 mod db;
 mod security;
 use rusqlite::Connection;
-use security::{autostart, cleanup, dlp, firewall, usb};
+use security::{autostart, cleanup, control, dlp, firewall, usb};
 use std::{sync::Mutex, time::{Duration, SystemTime, UNIX_EPOCH}};
 use tauri::{menu::{Menu, MenuItem}, tray::TrayIconBuilder, Manager, State};
 
@@ -20,6 +20,9 @@ impl App {
         db::log(&self.db, "Failed authentication")?;
         Err("Incorrect credentials".into())
     }
+    fn list(&self, k: &str) -> Vec<String> {
+        db::get(&self.db, k).ok().flatten().unwrap_or_default().split(',').filter(|v| !v.is_empty()).map(String::from).collect()
+    }
     fn rules(&self) -> Vec<String> {
         db::get(&self.db, "rules").ok().flatten().unwrap_or_default().split(',').filter(|r| !r.is_empty()).map(String::from).collect()
     }
@@ -36,13 +39,13 @@ impl App {
 }
 
 #[derive(serde::Serialize)]
-struct Status { setup: bool, block: bool, seconds_left: u64, elevated: bool, logs: Vec<String>, rules: Vec<String>, folder: String }
+struct Status { setup: bool, block: bool, seconds_left: u64, elevated: bool, logs: Vec<String>, rules: Vec<String>, folder: String, sites: Vec<String>, apps: Vec<String> }
 
 #[tauri::command]
 fn status(s: S) -> Result<Status, String> {
     let a = s.lock().map_err(|e| e.to_string())?;
     Ok(Status { setup: db::get(&a.db, "password")?.is_some(), block: a.num("block") == 1,
-        seconds_left: a.num("until").saturating_sub(now()), elevated: usb::elevated(), logs: db::recent(&a.db)?, rules: a.rules(), folder: db::get(&a.db, "folder")?.unwrap_or_default() })
+        seconds_left: a.num("until").saturating_sub(now()), elevated: usb::elevated(), logs: db::recent(&a.db)?, rules: a.rules(), folder: db::get(&a.db, "folder")?.unwrap_or_default(), sites: a.list("sites"), apps: a.list("apps") })
 }
 /// Returns (QR PNG as base64, manual-entry secret). Works only once.
 #[tauri::command]
@@ -96,6 +99,8 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     cleanup::restore()?;
     a.watcher = None;
     db::set(&a.db, "rules", "")?;
+    db::set(&a.db, "sites", "")?;
+    db::set(&a.db, "apps", "")?;
     db::set(&a.db, "folder", "")?;
     db::set(&a.db, "block", "0")?;
     db::set(&a.db, "until", "0")?;
@@ -172,6 +177,17 @@ fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, Strin
     db::log(&a.db, "Authenticator reset with a recovery code")?;
     Ok((qr, secret))
 }
+#[tauri::command]
+fn set_controls(s: S, password: String, sites: Vec<String>, apps: Vec<String>) -> Result<(), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    if !sites.iter().all(|v| control::valid_site(v)) { return Err("Enter sites like example.com".into()); }
+    if !apps.iter().all(|v| control::valid_app(v)) { return Err("Invalid or protected application name".into()); }
+    control::sites(&sites)?;
+    db::set(&a.db, "sites", &sites.join(","))?;
+    db::set(&a.db, "apps", &apps.join(","))?;
+    db::log(&a.db, &format!("Blocked sites: {} | Blocked apps: {}", sites.join(" "), apps.join(" ")))
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -201,6 +217,7 @@ pub fn run() {
                 if db::get(&a.db, "password")?.is_some() {
                     if let Err(e) = autostart::set(true) { db::log(&a.db, &e)?; }
                 }
+                if let Err(e) = control::sites(&a.list("sites")) { db::log(&a.db, &e)?; }
                 if let Err(e) = firewall::apply(&a.rules()) { db::log(&a.db, &e)?; }
                 if let Some(dir) = db::get(&a.db, "folder")?.filter(|d| !d.is_empty()) {
                     match start_dlp(&h, &dir, &db::get(&a.db, "words")?.unwrap_or_default()) {
@@ -214,6 +231,7 @@ pub fn run() {
                 let mut applied = None;
                 loop {
                     if let Ok(a) = h.state::<Mutex<App>>().lock() {
+                        control::kill(&a.list("apps"));
                         let want = a.blocking();
                         if applied != Some(want) {
                             match usb::apply(want) {
@@ -239,7 +257,7 @@ pub fn run() {
                 }
             }
         })
-        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export, new_codes, reset_totp])
+        .invoke_handler(tauri::generate_handler![status, setup, set_block, exception, decommission, set_rules, set_dlp, export, new_codes, reset_totp, set_controls])
         .run(tauri::generate_context!())
         .expect("failed to start IRONVALE AEGIS");
 }

@@ -1,4 +1,4 @@
-{"productName":"IRONVALE AEGIS","version":"0.2.0","identifier":"com.deepaknemade.ironvaleaegis",
+{"productName":"IRONVALE AEGIS","version":"0.3.0","identifier":"com.deepaknemade.ironvaleaegis",
 "build":{"beforeDevCommand":"npm run dev","devUrl":"http://localhost:1420","beforeBuildCommand":"npm run build","frontendDist":"../dist"},
 "app":{"windows":[{"title":"IRONVALE AEGIS","width":900,"height":680}]},
 "bundle":{"active":true,"targets":"all","publisher":"Deepak Nemade","copyright":"© 2026 Deepak Nemade","icon":["icons/32x32.png","icons/128x128.png","icons/icon.icns","icons/icon.ico"]}}

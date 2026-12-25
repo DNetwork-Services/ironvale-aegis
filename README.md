@@ -34,3 +34,5 @@ Pending: USB whitelist and read-only, macOS USB and firewall enforcement, regex 
 
 ## Limits
 Installers are unsigned. Reconnect drives after changing policy. Phones in MTP mode are not blocked. The TOTP secret is stored unencrypted. Blocking SMB stops file shares.
+
+📘 [How to block and unblock websites and applications](docs/BLOCKING.md)
