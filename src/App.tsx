@@ -9,6 +9,7 @@ import Insights from "./pages/Insights";
 import Policy from "./pages/Policy";
 import Schedule from "./pages/Schedule";
 import UsbHistory from "./pages/UsbHistory";
+import Recommended from "./pages/Recommended";
 import Login from "./pages/Login";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
@@ -55,6 +56,7 @@ export default function App() {
         <nav>{PAGES.map((p) => <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{p}</button>)}</nav>
         {!s.unlocked && !["Overview", "USB"].includes(page) && <Login run={run} />}
         {s.unlocked && <button onClick={() => run("logout", {})}>Lock now</button>}
+        {page === "Overview" && <Recommended run={run} unlocked={s.unlocked} rules={s.rules} />}
         {page === "Overview" && <div className="tiles">
           {([["USB storage", left ? "Temporary pass" : s.block ? "Blocked" : "Allowed"], ["Ports blocked", s.rules.length], ["Websites blocked", s.sites.length], ["Applications blocked", s.apps.length], ["Watched folder", s.folder ? "Active" : "Not set"], ["Enforcement", s.elevated ? "Live" : "Simulation"]] as const).map(([k, v]) =>
             <article key={k}><span>{k}</span><strong>{v}</strong></article>)}
