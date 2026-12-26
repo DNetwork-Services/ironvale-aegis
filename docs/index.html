@@ -2,47 +2,9 @@
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IRONVALE AEGIS | Offline endpoint protection</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:dark;--c:#22d3ee;--line:#1f2b45;--muted:#94a3b8}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;overflow-x:hidden;background:radial-gradient(900px 600px at 85% 0,#0f3550,transparent),radial-gradient(700px 600px at 0 40%,#1e1b4b,transparent),#080d19;color:#e2e8f0;font:16px/1.65 Sora,system-ui,sans-serif}
-.wrap{max-width:1080px;margin:auto;padding:0 22px}
-nav{display:flex;flex-wrap:wrap;gap:22px;align-items:center;padding-top:20px}nav b{display:flex;gap:10px;align-items:center;margin-right:auto;letter-spacing:.08em}
-nav a,footer a{color:var(--muted);text-decoration:none}nav a:hover,footer a:hover{color:var(--c)}
-.hero{text-align:center;padding-top:80px}
-h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.12;font-weight:800;margin:0 auto 18px;max-width:16ch;background:linear-gradient(90deg,#fff,#67e8f9,#a5b4fc,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 10s linear infinite}
-.hero p{color:var(--muted);max-width:56ch;margin:0 auto 14px}
-.card{font:600 1rem Sora,system-ui,sans-serif;cursor:pointer;margin:8px;padding:15px 30px;border-radius:12px;border:1px solid #33507e;background:#111a2e;color:#fff;transition:transform .2s,box-shadow .2s}
-.card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #22d3ee44}.card.mine{background:linear-gradient(135deg,#22d3ee,#818cf8);border:0;color:#04121f}
-#msg{min-height:1.6em;font-size:.9rem}
-.app{display:grid;grid-template-columns:170px 1fr;margin:46px auto 0;max-width:860px;border:1px solid #2c4169;border-radius:18px;overflow:hidden;background:#0b1222;box-shadow:0 40px 100px #000b,0 0 60px #22d3ee22;text-align:left;animation:float 7s ease-in-out infinite}
-.side{border-right:1px solid var(--line);padding:18px 10px;color:var(--muted);font-size:.85rem}.side div{padding:8px 10px;border-radius:8px}.side .on{background:#22d3ee22;color:#fff;box-shadow:inset 3px 0 0 var(--c)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:18px}.tiles div{background:#111a2e;border-radius:12px;border-top:3px solid var(--c);padding:14px;font-size:.8rem;color:var(--muted)}.tiles b{display:block;font-size:1.3rem;color:#fff}
-small{display:block;color:var(--muted);margin-top:10px}
-section{padding-top:90px}h2{font-size:1.9rem;text-align:center;margin:0 0 30px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-article,ol li,details{background:linear-gradient(160deg,#111a2e,#0c1324);border:1px solid var(--line);border-radius:16px;padding:22px}
-article:hover{border-color:var(--c);box-shadow:0 0 30px #22d3ee33}h3{margin:0 0 6px;font-size:1.05rem;color:#67e8f9}article p{margin:0;color:var(--muted);font-size:.9rem}
-ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}
-ol li{counter-increment:s}ol li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:12px;margin-bottom:12px;background:linear-gradient(135deg,#22d3ee,#818cf8);color:#04121f;font-weight:800}ol b,ol span{display:block}ol span{color:var(--muted);font-size:.9rem}
-details{margin-bottom:10px;padding:16px 22px}summary{cursor:pointer;font-weight:600}
-.note{margin-top:60px;border:1px solid #f59e0b88;background:#f59e0b14;border-radius:12px;padding:14px 18px;text-align:center}
-footer{margin-top:80px;border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--muted)}
-.js .rv{opacity:0;transform:translateY(28px);transition:opacity .6s,transform .6s,border-color .2s}.js .rv.in{opacity:1;transform:none}
-@keyframes shine{to{background-position:-300% 0}}@keyframes float{50%{transform:translateY(-10px)}}
-@media(max-width:620px){.app{grid-template-columns:1fr}.side{display:none}}
-#net{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.hero>h1,.hero>p,.hero>button{animation:up .8s both,shine 10s linear infinite}.hero>p,.hero>button{animation:up .8s .25s both}.hero>button{animation-delay:.45s}
-.hero>button.card:hover{animation:none}
-.app{position:relative}.app::after{content:"";position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(transparent,#22d3ee22,#22d3ee55);border-bottom:1px solid var(--c);animation:scan 4.5s linear infinite;pointer-events:none}
-.side div{transition:background .4s,color .4s}
-.tiles>div{animation:up .6s both}.tiles>div:nth-child(2){animation-delay:.12s}.tiles>div:nth-child(3){animation-delay:.24s}.tiles>div:nth-child(4){animation-delay:.36s}.tiles>div:nth-child(5){animation-delay:.48s}.tiles>div:nth-child(6){animation-delay:.6s}
-#bar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#22d3ee,#818cf8);z-index:9}
-@keyframes up{from{opacity:0;translate:0 24px}}
-@keyframes scan{to{top:100%}}
-@media(prefers-reduced-motion:reduce){#net,.app::after{display:none}*{animation:none!important;transition:none!important}}
-#defend{display:block;width:100%;max-width:860px;aspect-ratio:900/480;margin:36px auto 0}
-</style></head><body>
+  <script type="module" crossorigin>(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const o of document.querySelectorAll('link[rel="modulepreload"]'))f(o);new MutationObserver(o=>{for(const r of o)if(r.type==="childList")for(const c of r.addedNodes)c.tagName==="LINK"&&c.rel==="modulepreload"&&f(c)}).observe(document,{childList:!0,subtree:!0});function s(o){const r={};return o.integrity&&(r.integrity=o.integrity),o.referrerPolicy&&(r.referrerPolicy=o.referrerPolicy),o.crossOrigin==="use-credentials"?r.credentials="include":o.crossOrigin==="anonymous"?r.credentials="omit":r.credentials="same-origin",r}function f(o){if(o.ep)return;o.ep=!0;const r=s(o);fetch(o.href,r)}})();const w=document.getElementById("msg"),C={win:[/setup\.exe$/i,/\.msi$/i],linux:[/\.deb$/i,/\.AppImage$/i]},E=/Windows/.test(navigator.userAgent)?"win":/Linux(?!.*Android)/.test(navigator.userAgent)?"linux":"";let x=[],v="Checking for the latest version…";var A;(A=document.querySelector(`[data-os="${E}"]`))==null||A.classList.add("mine");fetch("https://api.github.com/repos/DNetwork-Services/ironvale-aegis/releases/latest").then(t=>{if(!t.ok)throw t.status;return t.json()}).then(t=>{x=t.assets,v="Latest version: "+t.tag_name}).catch(t=>{v=t===404?"No version has been released yet.":"Could not reach GitHub. Use the link below."}).finally(()=>{w.textContent=v});document.querySelectorAll(".card").forEach(t=>t.onclick=()=>{const e=C[t.dataset.os].map(s=>x.find(f=>s.test(f.name))).find(Boolean);if(!e){w.textContent=x.length?"No installer for this system yet.":v;return}w.textContent="Downloading "+e.name,location.href=e.browser_download_url});if("IntersectionObserver"in window){document.documentElement.classList.add("js");const t=new IntersectionObserver(e=>e.forEach(s=>{s.isIntersecting&&(s.target.classList.add("in"),t.unobserve(s.target))}));document.querySelectorAll(".rv").forEach(e=>t.observe(e))}(()=>{const t=document.getElementById("defend"),e=t.getContext("2d"),s=["Unknown USB","Port 445","RDP 3389","Blocked site","Unwanted app","Telnet 23"],f=matchMedia("(prefers-reduced-motion: reduce)").matches,o=450,r=240,c=130,a=u=>({a:Math.random()*Math.PI*2,d:300+Math.random()*260,name:s[u%s.length],hit:0}),i=Array.from({length:6},(u,n)=>a(n)),l=new Path2D("M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z"),h=new Path2D("M17 23h14v11H17z M20 23v-4a4 4 0 0 1 8 0v4"),d=(u,n,y)=>{e.strokeStyle=n,e.lineWidth=y,e.beginPath(),e.arc(o,r,u,0,Math.PI*2),e.stroke()};let m=0,g=0;function p(){g+=.016,e.clearRect(0,0,900,480),[70,c,190].forEach(n=>d(n,"#22d3ee33",1));const u=e.createConicGradient(g*1.6,o,r);u.addColorStop(0,"#22d3ee55"),u.addColorStop(.18,"transparent"),u.addColorStop(1,"transparent"),e.fillStyle=u,e.beginPath(),e.arc(o,r,190,0,Math.PI*2),e.fill(),e.setLineDash([14,10]),e.lineDashOffset=-g*40,d(c,"#22d3ee",2),e.setLineDash([]),i.forEach((n,y)=>{n.hit?(n.hit+=.025,d.call(null,c,`rgba(239,68,68,${Math.max(0,.5-n.hit/2)})`,6)):(n.d-=1.5)<=c&&(n.hit=.001,m++),o+Math.cos(n.a)*n.d*1.3,r+Math.sin(n.a)*n.d*.8;const M=o+Math.cos(n.a)*c,S=r+Math.sin(n.a)*c;if(e.font="600 14px Sora, sans-serif",e.textAlign="center",n.hit)e.strokeStyle=e.fillStyle=`rgba(239,68,68,${1-n.hit})`,e.lineWidth=2,e.beginPath(),e.arc(M,S,n.hit*34,0,Math.PI*2),e.stroke(),e.fillText("Blocked",M,S-12),n.hit>=1&&(i[y]=a(y));else{const k=o+Math.cos(n.a)*n.d,P=r+Math.sin(n.a)*n.d;e.fillStyle="#ef4444",e.shadowColor="#ef4444",e.shadowBlur=14,e.beginPath(),e.arc(k,P,5,0,Math.PI*2),e.fill(),e.shadowBlur=0,e.fillStyle="#fca5a5",e.fillText(n.name,k,P-12)}}),e.save(),e.translate(o-60,r-60),e.scale(2.5,2.5),e.fillStyle="#0b1222",e.shadowColor="#22d3ee",e.shadowBlur=24+Math.sin(g*3)*10,e.fill(l),e.strokeStyle="#22d3ee",e.lineWidth=2,e.stroke(l),e.shadowBlur=0,e.strokeStyle="#67e8f9",e.stroke(h),e.restore(),e.fillStyle="#94a3b8",e.textAlign="left",e.fillText("Demo: "+m+" threats blocked",16,464),f||requestAnimationFrame(p)}p()})();const L=matchMedia("(prefers-reduced-motion: reduce)").matches,b=(t,e)=>{const s=document.createElement(t);return s.className=e,s.setAttribute("aria-hidden","true"),document.body.prepend(s),s};if(!L){const t=b("canvas","");t.id="net";const e=t.getContext("2d"),s=()=>{t.width=innerWidth,t.height=innerHeight};s(),addEventListener("resize",s);const f=()=>({x:Math.random()*2-1,y:Math.random()*2-1,z:1}),o=Array.from({length:180},()=>({...f(),z:Math.random()}));(function a(){e.clearRect(0,0,t.width,t.height);for(const i of o){const l=i.z;if(i.z-=.004,i.z<=.05)Object.assign(i,f());else{const h=d=>[t.width/2+i.x/d*t.width/4,t.height/2+i.y/d*t.height/4];e.strokeStyle=`rgba(103,232,249,${1-i.z})`,e.beginPath(),e.moveTo(...h(l)),e.lineTo(...h(i.z)),e.stroke()}}requestAnimationFrame(a)})(),b("div","floor");const r=b("div","orb");addEventListener("pointermove",a=>{r.style.transform=`translate(${a.clientX}px, ${a.clientY}px)`}),document.querySelectorAll("article, .app").forEach(a=>{a.addEventListener("pointermove",i=>{const l=a.getBoundingClientRect(),h=(i.clientX-l.left)/l.width-.5,d=(i.clientY-l.top)/l.height-.5,m=a.classList.contains("app")?6:12;a.style.transform=`perspective(900px) rotateX(${-d*m}deg) rotateY(${h*m}deg)`}),a.addEventListener("pointerleave",()=>{a.style.transform=""})});const c=new IntersectionObserver(a=>a.forEach(i=>{if(!i.isIntersecting)return;const l=i.target,h=l.textContent;c.unobserve(l),l.setAttribute("aria-label",h);let d=0;const m=setInterval(()=>{l.textContent=[...h].map((g,p)=>p<d||g===" "?g:"01#$%&<>"[Math.floor(Math.random()*8)]).join(""),d++>=h.length&&clearInterval(m)},40)}));document.querySelectorAll("h2").forEach(a=>c.observe(a))}</script>
+  <style rel="stylesheet" crossorigin>:root{color-scheme:dark;--c:#22d3ee;--line:#1f2b45;--muted:#94a3b8}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;overflow-x:hidden;background:radial-gradient(900px 600px at 85% 0,#0f3550,transparent),radial-gradient(700px 600px at 0 40%,#1e1b4b,transparent),#080d19;color:#e2e8f0;font:16px/1.65 Sora,system-ui,sans-serif}.wrap{max-width:1080px;margin:auto;padding:0 22px}nav{display:flex;flex-wrap:wrap;gap:22px;align-items:center;padding-top:20px}nav b{display:flex;gap:10px;align-items:center;margin-right:auto;letter-spacing:.08em}nav a,footer a{color:var(--muted);text-decoration:none}nav a:hover,footer a:hover{color:var(--c)}.hero{text-align:center;padding-top:80px}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.12;font-weight:800;margin:0 auto 18px;max-width:16ch;background:linear-gradient(90deg,#fff,#67e8f9,#a5b4fc,#fff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 10s linear infinite}.hero p{color:var(--muted);max-width:56ch;margin:0 auto 14px}.card{font:600 1rem Sora,system-ui,sans-serif;cursor:pointer;margin:8px;padding:15px 30px;border-radius:12px;border:1px solid #33507e;background:#111a2e;color:#fff;transition:transform .2s,box-shadow .2s}.card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #22d3ee44}.card.mine{background:linear-gradient(135deg,#22d3ee,#818cf8);border:0;color:#04121f}#msg{min-height:1.6em;font-size:.9rem}.app{display:grid;grid-template-columns:170px 1fr;margin:46px auto 0;max-width:860px;border:1px solid #2c4169;border-radius:18px;overflow:hidden;background:#0b1222;box-shadow:0 40px 100px #000b,0 0 60px #22d3ee22;text-align:left;animation:float 7s ease-in-out infinite}.side{border-right:1px solid var(--line);padding:18px 10px;color:var(--muted);font-size:.85rem}.side div{padding:8px 10px;border-radius:8px}.side .on{background:#22d3ee22;color:#fff;box-shadow:inset 3px 0 0 var(--c)}.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:18px}.tiles div{background:#111a2e;border-radius:12px;border-top:3px solid var(--c);padding:14px;font-size:.8rem;color:var(--muted)}.tiles b{display:block;font-size:1.3rem;color:#fff}small{display:block;color:var(--muted);margin-top:10px}section{padding-top:90px}h2{font-size:1.9rem;text-align:center;margin:0 0 30px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}article,ol li,details{background:linear-gradient(160deg,#111a2e,#0c1324);border:1px solid var(--line);border-radius:16px;padding:22px}article:hover{border-color:var(--c);box-shadow:0 0 30px #22d3ee33}h3{margin:0 0 6px;font-size:1.05rem;color:#67e8f9}article p{margin:0;color:var(--muted);font-size:.9rem}ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}ol li{counter-increment:s}ol li:before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:12px;margin-bottom:12px;background:linear-gradient(135deg,#22d3ee,#818cf8);color:#04121f;font-weight:800}ol b,ol span{display:block}ol span{color:var(--muted);font-size:.9rem}details{margin-bottom:10px;padding:16px 22px}summary{cursor:pointer;font-weight:600}.note{margin-top:60px;border:1px solid #f59e0b88;background:#f59e0b14;border-radius:12px;padding:14px 18px;text-align:center}footer{margin-top:80px;border-top:1px solid var(--line);padding:30px 0;text-align:center;color:var(--muted)}.js .rv{opacity:0;transform:translateY(28px);transition:opacity .6s,transform .6s,border-color .2s}.js .rv.in{opacity:1;transform:none}@keyframes shine{to{background-position:-300% 0}}@keyframes float{50%{transform:translateY(-10px)}}@media (max-width:620px){.app{grid-template-columns:1fr}.side{display:none}}#net{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none}.hero>h1,.hero>p,.hero>button{animation:up .8s both,shine 10s linear infinite}.hero>p,.hero>button{animation:up .8s .25s both}.hero>button{animation-delay:.45s}.hero>button.card:hover{animation:none}.app{position:relative}.app:after{content:"";position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(transparent,#22d3ee22,#22d3ee55);border-bottom:1px solid var(--c);animation:scan 4.5s linear infinite;pointer-events:none}.side div{transition:background .4s,color .4s}.tiles>div{animation:up .6s both}.tiles>div:nth-child(2){animation-delay:.12s}.tiles>div:nth-child(3){animation-delay:.24s}.tiles>div:nth-child(4){animation-delay:.36s}.tiles>div:nth-child(5){animation-delay:.48s}.tiles>div:nth-child(6){animation-delay:.6s}#bar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#22d3ee,#818cf8);z-index:9}@keyframes up{0%{opacity:0;translate:0 24px}}@keyframes scan{to{top:100%}}@media (prefers-reduced-motion:reduce){#net,.app:after{display:none}*{animation:none!important;transition:none!important}}#defend{display:block;width:100%;max-width:860px;aspect-ratio:900/480;margin:36px auto 0}#net{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:-2;pointer-events:none}.floor{position:fixed;left:-50%;right:-50%;bottom:0;height:45vh;z-index:-1;pointer-events:none;opacity:.35;background-image:linear-gradient(#22d3ee 1px,transparent 1px),linear-gradient(90deg,#22d3ee 1px,transparent 1px);background-size:60px 60px;transform:perspective(320px) rotateX(62deg);transform-origin:bottom;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000);animation:run 1.6s linear infinite}.orb{position:fixed;width:420px;height:420px;margin:-210px 0 0 -210px;left:0;top:0;border-radius:50%;z-index:-1;pointer-events:none;background:radial-gradient(#818cf833,transparent 65%);transition:transform .25s ease-out}article,.app{transform-style:preserve-3d;transition:transform .15s ease-out,border-color .2s,box-shadow .2s}.app{animation:none}h2{text-shadow:0 0 24px #22d3ee88}@keyframes run{to{background-position:0 60px}}@media (prefers-reduced-motion:reduce){.floor,.orb,#net{display:none}}</style>
+</head><body>
 <canvas id="net" aria-hidden="true"></canvas><div id="bar"></div>
 <nav class="wrap"><b><svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z" fill="#0b1222" stroke="#22d3ee" stroke-width="2.5"/><path d="M12 17h24v4c-5 0-8 2-8 6v3h4v4H16v-4h4v-3c0-3-3-5-8-6z" fill="#22d3ee"/></svg> IRONVALE AEGIS</b><a href="#features">Features</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
 <header class="wrap hero">
@@ -57,120 +19,10 @@ footer{margin-top:80px;border-top:1px solid var(--line);padding:30px 0;text-alig
 </div><small>Illustration with sample values</small>
 </header>
 <main class="wrap">
-<section id="features"><h2>Everything in one app</h2><div class="grid"><article class='rv'><h3>USB control</h3><p>Block storage drives. Keyboards and mice keep working.</p></article><article class='rv'><h3>One-hour pass</h3><p>A 6-digit code from IT allows USB for an hour.</p></article><article class='rv'><h3>Website blocking</h3><p>Paste a list of domains and block them together.</p></article><article class='rv'><h3>Application blocking</h3><p>Close unwanted programs shortly after they open.</p></article><article class='rv'><h3>Port shield</h3><p>Block file sharing, Remote Desktop, Telnet, FTP or any port.</p></article><article class='rv'><h3>Duplicate finder</h3><p>List identical files in a folder. Nothing is deleted.</p></article><article class='rv'><h3>File alerts</h3><p>Record keyword matches in a folder you choose.</p></article><article class='rv'><h3>Audit report</h3><p>Export the activity log as CSV or JSON.</p></article></div></section>
+<section id="features"><h2>Everything in one app</h2><div class="grid"><article class='rv'><h3>Blocking hours</h3><p>Block websites and apps only during set times.</p></article><article class='rv'><h3>One sign-in</h3><p>Enter the admin password once per session.</p></article><article class='rv'><h3>USB control</h3><p>Block storage drives. Keyboards and mice keep working.</p></article><article class='rv'><h3>One-hour pass</h3><p>A 6-digit code from IT allows USB for an hour.</p></article><article class='rv'><h3>Website blocking</h3><p>Paste a list of domains and block them together.</p></article><article class='rv'><h3>Application blocking</h3><p>Close unwanted programs shortly after they open.</p></article><article class='rv'><h3>Port shield</h3><p>Block file sharing, Remote Desktop, Telnet, FTP or any port.</p></article><article class='rv'><h3>Duplicate finder</h3><p>List identical files in a folder. Nothing is deleted.</p></article><article class='rv'><h3>File alerts</h3><p>Record keyword matches in a folder you choose.</p></article><article class='rv'><h3>Audit report</h3><p>Export the activity log as CSV or JSON.</p></article></div></section>
 <section id="start"><h2>Running in four steps</h2><ol><li class='rv'><b>Download</b><span>Choose Windows or Linux.</span></li><li class='rv'><b>Install</b><span>Run it with administrator rights.</span></li><li class='rv'><b>Secure</b><span>Set a password and scan the QR code.</span></li><li class='rv'><b>Protect</b><span>Choose what to block.</span></li></ol></section>
 <section id="faq"><h2>Common questions</h2><details class='rv'><summary>Does it need a server or internet?</summary><p>No for daily use. Internet is needed only to download.</p></details><details class='rv'><summary>Why does Windows warn me?</summary><p>The installer is not yet code-signed. Download only from this page or the GitHub releases.</p></details><details class='rv'><summary>Does it replace antivirus?</summary><p>No. Keep your antivirus running.</p></details><details class='rv'><summary>Can it block phones or copies to USB?</summary><p>Phones in MTP mode are not blocked, and file copies are not tracked.</p></details><details class='rv'><summary>Is macOS supported?</summary><p>Not yet.</p></details></section>
 <p class="note">Beta release. Test on a spare computer before using it on work laptops.</p>
 </main>
 <footer>Developed by Deepak Nemade. <a href="https://github.com/DNetwork-Services/ironvale-aegis">GitHub</a></footer>
-<script>
-const msg = document.getElementById("msg");
-const want = { win: [/setup\.exe$/i, /\.msi$/i], linux: [/\.deb$/i, /\.AppImage$/i] };
-const mine = /Windows/.test(navigator.userAgent) ? "win" : /Linux(?!.*Android)/.test(navigator.userAgent) ? "linux" : "";
-let assets = [], state = "Checking for the latest version…";
-document.querySelector(`[data-os="${mine}"]`)?.classList.add("mine");
-fetch("https://api.github.com/repos/DNetwork-Services/ironvale-aegis/releases/latest")
-  .then(r => { if (!r.ok) throw r.status; return r.json(); })
-  .then(rel => { assets = rel.assets; state = "Latest version: " + rel.tag_name; })
-  .catch(e => { state = e === 404 ? "No version has been released yet." : "Could not reach GitHub. Use the link below."; })
-  .finally(() => { msg.textContent = state; });
-document.querySelectorAll(".card").forEach(card => card.onclick = () => {
-  const file = want[card.dataset.os].map(re => assets.find(a => re.test(a.name))).find(Boolean);
-  if (!file) { msg.textContent = assets.length ? "No installer for this system yet." : state; return; }
-  msg.textContent = "Downloading " + file.name;
-  location.href = file.browser_download_url;
-});
-</script>
-<script>
-if ("IntersectionObserver" in window) {
-  document.documentElement.classList.add("js");
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }));
-  document.querySelectorAll(".rv").forEach(el => io.observe(el));
-}
-</script>
-<script>
-addEventListener("scroll", () => {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  document.getElementById("bar").style.width = (max > 0 ? scrollY / max * 100 : 0) + "%";
-}, { passive: true });
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  // Drifting network of linked points behind the page.
-  const cv = document.getElementById("net"), g = cv.getContext("2d");
-  const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
-  size(); addEventListener("resize", size);
-  const dots = Array.from({ length: Math.min(70, innerWidth / 18) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, dx: Math.random() * .5 - .25, dy: Math.random() * .5 - .25 }));
-  (function draw() {
-    g.clearRect(0, 0, cv.width, cv.height);
-    dots.forEach((a, i) => {
-      a.x = (a.x + a.dx + cv.width) % cv.width;
-      a.y = (a.y + a.dy + cv.height) % cv.height;
-      g.fillStyle = "#22d3ee99"; g.fillRect(a.x, a.y, 2, 2);
-      for (const b of dots.slice(i + 1)) {
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d < 130) { g.strokeStyle = `rgba(34,211,238,${.18 * (1 - d / 130)})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
-      }
-    });
-    requestAnimationFrame(draw);
-  })();
-  const items = document.querySelectorAll(".side div");
-  let n = 0;
-  setInterval(() => { items[n].classList.remove("on"); n = (n + 1) % items.length; items[n].classList.add("on"); }, 1600);
-  document.querySelectorAll(".tiles b").forEach(el => {
-    const end = Number(el.textContent);
-    if (!end) return;
-    let v = 0; el.textContent = 0;
-    const timer = setInterval(() => { el.textContent = ++v; if (v >= end) clearInterval(timer); }, 110);
-  });
-}
-</script>
-<script>
-(() => {
-  const cv = document.getElementById("defend"), g = cv.getContext("2d");
-  const names = ["Unknown USB", "Port 445", "RDP 3389", "Blocked site", "Unwanted app", "Telnet 23"];
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const cx = 450, cy = 240, R = 130;
-  const spawn = (i) => ({ a: Math.random() * Math.PI * 2, d: 300 + Math.random() * 260, name: names[i % names.length], hit: 0 });
-  const threats = Array.from({ length: 6 }, (_, i) => spawn(i));
-  const shield = new Path2D("M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z");
-  const lock = new Path2D("M17 23h14v11H17z M20 23v-4a4 4 0 0 1 8 0v4");
-  const ring = (r, color, width) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); };
-  let blocked = 0, time = 0;
-  function frame() {
-    time += .016;
-    g.clearRect(0, 0, 900, 480);
-    [70, R, 190].forEach(r => ring(r, "#22d3ee33", 1));
-    const sweep = g.createConicGradient(time * 1.6, cx, cy);
-    sweep.addColorStop(0, "#22d3ee55"); sweep.addColorStop(.18, "transparent"); sweep.addColorStop(1, "transparent");
-    g.fillStyle = sweep; g.beginPath(); g.arc(cx, cy, 190, 0, Math.PI * 2); g.fill();
-    g.setLineDash([14, 10]); g.lineDashOffset = -time * 40; ring(R, "#22d3ee", 2); g.setLineDash([]);
-    threats.forEach((t, i) => {
-      if (t.hit) {
-        t.hit += .025;
-        ring.call(null, R, `rgba(239,68,68,${Math.max(0, .5 - t.hit / 2)})`, 6);
-      } else if ((t.d -= 1.5) <= R) { t.hit = .001; blocked++; }
-      const x = cx + Math.cos(t.a) * t.d * 1.3, y = cy + Math.sin(t.a) * t.d * .8;
-      const bx = cx + Math.cos(t.a) * R, by = cy + Math.sin(t.a) * R;
-      g.font = "600 14px Sora, sans-serif"; g.textAlign = "center";
-      if (t.hit) {
-        g.strokeStyle = g.fillStyle = `rgba(239,68,68,${1 - t.hit})`;
-        g.lineWidth = 2; g.beginPath(); g.arc(bx, by, t.hit * 34, 0, Math.PI * 2); g.stroke();
-        g.fillText("Blocked", bx, by - 12);
-        if (t.hit >= 1) threats[i] = spawn(i);
-      } else {
-        const px = cx + Math.cos(t.a) * t.d, py = cy + Math.sin(t.a) * t.d;
-        g.fillStyle = "#ef4444"; g.shadowColor = "#ef4444"; g.shadowBlur = 14;
-        g.beginPath(); g.arc(px, py, 5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
-        g.fillStyle = "#fca5a5"; g.fillText(t.name, px, py - 12);
-      }
-    });
-    g.save(); g.translate(cx - 60, cy - 60); g.scale(2.5, 2.5);
-    g.fillStyle = "#0b1222"; g.shadowColor = "#22d3ee"; g.shadowBlur = 24 + Math.sin(time * 3) * 10;
-    g.fill(shield); g.strokeStyle = "#22d3ee"; g.lineWidth = 2; g.stroke(shield);
-    g.shadowBlur = 0; g.strokeStyle = "#67e8f9"; g.stroke(lock); g.restore();
-    g.fillStyle = "#94a3b8"; g.textAlign = "left"; g.fillText("Demo: " + blocked + " threats blocked", 16, 464);
-    if (!still) requestAnimationFrame(frame);
-  }
-  frame();
-})();
-</script>
 </body></html>

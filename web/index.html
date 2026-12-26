@@ -1,24 +1,27 @@
-<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IRONVALE AEGIS downloads</title>
-<style>:root{color-scheme:dark}body{margin:auto;max-width:720px;padding:24px;background:#090D16;color:#e2e8f0;font:16px/1.6 system-ui,sans-serif}a{color:#06B6D4}li.mine{border-left:4px solid #06B6D4;padding-left:8px}code{overflow-wrap:anywhere}</style>
-<h1>IRONVALE AEGIS</h1><p>Offline endpoint protection. Developed by Deepak Nemade.</p>
-<h2>Download</h2><p id="note">Checking for the latest release…</p><ul id="list"></ul>
-<h2>Install</h2><ol><li>Download the installer for your system (highlighted).</li><li>Compare its SHA-256, then install.</li><li>Run as administrator and complete IT setup.</li></ol>
-<h2>Uninstall</h2><ol><li>Run as administrator.</li><li>Choose Restore OS defaults, with password and authenticator code.</li><li>Close the app and uninstall it.</li></ol>
-<footer>Developed by Deepak Nemade</footer>
-<script>
-const REPO = "DNetwork-Services/ironvale-aegis";
-const ua = navigator.userAgent;
-const mine = /Windows/.test(ua) ? /\.(msi|exe)$/ : /Mac/.test(ua) ? /\.dmg$/ : /\.(deb|AppImage)$/;
-const note = document.getElementById("note");
-fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => { if (!r.ok) throw 0; return r.json(); }).then(rel => {
-  note.textContent = "Version " + rel.tag_name;
-  for (const f of rel.assets.filter(f => /\.(msi|exe|dmg|deb|AppImage)$/.test(f.name))) {
-    const li = document.createElement("li"), a = document.createElement("a"), c = document.createElement("code");
-    a.href = f.browser_download_url; a.textContent = f.name;
-    c.textContent = f.digest || "checksum not available";
-    if (mine.test(f.name)) li.className = "mine";
-    li.append(a, ` (${(f.size / 1048576).toFixed(1)} MB) `, c);
-    document.getElementById("list").append(li);
-  }
-}).catch(() => { note.textContent = "No published release found yet."; });
-</script></html>
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRONVALE AEGIS | Offline endpoint protection</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+</head><body>
+<canvas id="net" aria-hidden="true"></canvas><div id="bar"></div>
+<nav class="wrap"><b><svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 43 10v14c0 11-8 18-19 21C13 42 5 35 5 24V10z" fill="#0b1222" stroke="#22d3ee" stroke-width="2.5"/><path d="M12 17h24v4c-5 0-8 2-8 6v3h4v4H16v-4h4v-3c0-3-3-5-8-6z" fill="#22d3ee"/></svg> IRONVALE AEGIS</b><a href="#features">Features</a><a href="#start">Get started</a><a href="#faq">FAQ</a></nav>
+<header class="wrap hero">
+<h1>Lock down office laptops without a server</h1>
+<p>USB, website, application and port control for Windows and Linux, managed on each computer.</p>
+<button class="card" data-os="win">Download for Windows</button><button class="card" data-os="linux">Download for Linux</button>
+<p id="msg" role="status">Checking for the latest version…</p>
+<canvas id="defend" width="900" height="480" role="img" aria-label="Animation of a shield blocking incoming threats"></canvas>
+<div class="app" aria-label="Illustration of the app dashboard">
+<div class="side"><div class="on">Overview</div><div>USB</div><div>Network</div><div>Files</div><div>Blocking</div><div>Audit log</div><div>Settings</div></div>
+<div class="tiles"><div>USB storage<b>Blocked</b></div><div>Ports blocked<b>4</b></div><div>Websites blocked<b>12</b></div><div>Applications blocked<b>3</b></div><div>Watched folder<b>Active</b></div><div>Enforcement<b>Live</b></div></div>
+</div><small>Illustration with sample values</small>
+</header>
+<main class="wrap">
+<section id="features"><h2>Everything in one app</h2><div class="grid"><article class='rv'><h3>Blocking hours</h3><p>Block websites and apps only during set times.</p></article><article class='rv'><h3>One sign-in</h3><p>Enter the admin password once per session.</p></article><article class='rv'><h3>USB control</h3><p>Block storage drives. Keyboards and mice keep working.</p></article><article class='rv'><h3>One-hour pass</h3><p>A 6-digit code from IT allows USB for an hour.</p></article><article class='rv'><h3>Website blocking</h3><p>Paste a list of domains and block them together.</p></article><article class='rv'><h3>Application blocking</h3><p>Close unwanted programs shortly after they open.</p></article><article class='rv'><h3>Port shield</h3><p>Block file sharing, Remote Desktop, Telnet, FTP or any port.</p></article><article class='rv'><h3>Duplicate finder</h3><p>List identical files in a folder. Nothing is deleted.</p></article><article class='rv'><h3>File alerts</h3><p>Record keyword matches in a folder you choose.</p></article><article class='rv'><h3>Audit report</h3><p>Export the activity log as CSV or JSON.</p></article></div></section>
+<section id="start"><h2>Running in four steps</h2><ol><li class='rv'><b>Download</b><span>Choose Windows or Linux.</span></li><li class='rv'><b>Install</b><span>Run it with administrator rights.</span></li><li class='rv'><b>Secure</b><span>Set a password and scan the QR code.</span></li><li class='rv'><b>Protect</b><span>Choose what to block.</span></li></ol></section>
+<section id="faq"><h2>Common questions</h2><details class='rv'><summary>Does it need a server or internet?</summary><p>No for daily use. Internet is needed only to download.</p></details><details class='rv'><summary>Why does Windows warn me?</summary><p>The installer is not yet code-signed. Download only from this page or the GitHub releases.</p></details><details class='rv'><summary>Does it replace antivirus?</summary><p>No. Keep your antivirus running.</p></details><details class='rv'><summary>Can it block phones or copies to USB?</summary><p>Phones in MTP mode are not blocked, and file copies are not tracked.</p></details><details class='rv'><summary>Is macOS supported?</summary><p>Not yet.</p></details></section>
+<p class="note">Beta release. Test on a spare computer before using it on work laptops.</p>
+</main>
+<footer>Developed by Deepak Nemade. <a href="https://github.com/DNetwork-Services/ironvale-aegis">GitHub</a></footer>
+<script type="module" src="/src/main.js"></script>
+</body></html>
