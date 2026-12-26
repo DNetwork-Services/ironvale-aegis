@@ -559,6 +559,35 @@ fn logout(s: S) -> Result<(), String> {
     s.lock().map_err(|e| e.to_string())?.session_until = 0;
     Ok(())
 }
+#[tauri::command]
+fn usb_history(s: S, password: String) -> Result<Vec<String>, String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    db::usb_events(&a.db)
+}
+/// Logs drives that appeared or disappeared since the last check.
+fn watch_usb(h: tauri::AppHandle) {
+    let user = std::env::var("SUDO_USER")
+        .or_else(|_| std::env::var("USERNAME"))
+        .or_else(|_| std::env::var("USER"))
+        .unwrap_or_else(|_| "unknown".into());
+    let mut known: Vec<String> = Vec::new();
+    loop {
+        // Queried without holding the lock.
+        if let Some(present) = security::history::connected() {
+            if let Ok(a) = h.state::<Mutex<App>>().lock() {
+                for d in present.iter().filter(|d| !known.contains(d)) {
+                    let _ = db::log(&a.db, &format!("USB device connected: {d} (user {user})"));
+                }
+                for d in known.iter().filter(|d| !present.contains(d)) {
+                    let _ = db::log(&a.db, &format!("USB device removed: {d} (user {user})"));
+                }
+                known = present;
+            }
+        }
+        std::thread::sleep(Duration::from_secs(15));
+    }
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -611,6 +640,8 @@ pub fn run() {
                     db::set(&a.db, "totp", &security::secret::seal(&v)?)?;
                 }
             }
+            let usb_watcher = app.handle().clone();
+            std::thread::spawn(move || watch_usb(usb_watcher));
             let h = app.handle().clone();
             {
                 let s = app.state::<Mutex<App>>();
@@ -684,6 +715,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            usb_history,
             login,
             logout,
             set_schedule,

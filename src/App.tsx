@@ -8,6 +8,7 @@ import Files from "./pages/Files";
 import Insights from "./pages/Insights";
 import Policy from "./pages/Policy";
 import Schedule from "./pages/Schedule";
+import UsbHistory from "./pages/UsbHistory";
 import Login from "./pages/Login";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
@@ -73,7 +74,7 @@ export default function App() {
         {s.unlocked && page === "Network" && <Network run={run} rules={s.rules} />}
         {s.unlocked && page === "Files" && <Files run={run} folder={s.folder} />}
         {s.unlocked && page === "Blocking" && <><Schedule run={run} /><Controls run={run} sites={s.sites} apps={s.apps} /></>}
-        {s.unlocked && page === "Insights" && <Insights run={run} />}
+        {s.unlocked && page === "Insights" && <><UsbHistory run={run} /><Insights run={run} /></>}
         {s.unlocked && page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
         {s.unlocked && page === "Settings" && <><Policy run={run} /><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
       </>)}

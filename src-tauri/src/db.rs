@@ -48,3 +48,11 @@ pub fn recent(c: &Connection) -> Result<Vec<String>, String> {
     let rows = s.query_map([], |r| r.get(0)).map_err(|e| e.to_string())?;
     rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
 }
+
+pub fn usb_events(c: &Connection) -> Result<Vec<String>, String> {
+    let mut s = c
+        .prepare("SELECT datetime(at, 'localtime') || '  ' || event FROM audit WHERE event LIKE 'USB device %' ORDER BY id DESC LIMIT 200")
+        .map_err(|e| e.to_string())?;
+    let rows = s.query_map([], |r| r.get(0)).map_err(|e| e.to_string())?;
+    rows.collect::<Result<_, _>>().map_err(|e| e.to_string())
+}

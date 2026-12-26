@@ -5,6 +5,7 @@ pub mod discovery;
 pub mod dlp;
 pub mod duplicates;
 pub mod firewall;
+pub mod history;
 pub mod inventory;
 pub mod secret;
 pub mod usb;
