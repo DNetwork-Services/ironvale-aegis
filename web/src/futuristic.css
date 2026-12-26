@@ -6,3 +6,18 @@ article,.app{transform-style:preserve-3d;transition:transform .15s ease-out,bord
 h2{text-shadow:0 0 24px #22d3ee88}
 @keyframes run{to{background-position:0 60px}}
 @media(prefers-reduced-motion:reduce){.floor,.orb,#net{display:none}}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.app{border:2px solid transparent;background:linear-gradient(#0b1222,#0b1222) padding-box,conic-gradient(from var(--a),#22d3ee,#818cf8,#f472b6,#10b981,#22d3ee) border-box;animation:turn 6s linear infinite}
+article{position:relative;overflow:hidden}
+article::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--x,50%) var(--y,-40%),#22d3ee2e,transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
+article:hover::before{opacity:1}
+.ico{width:44px;height:44px;margin-bottom:14px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#22d3ee,#818cf8);box-shadow:0 0 24px #22d3ee66}
+.ico svg{width:24px;height:24px;fill:none;stroke:#04121f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ticker{margin-top:60px;overflow:hidden;border-block:1px solid #22d3ee44;background:#0b122299;padding:14px 0;white-space:nowrap}
+.ticker div{display:inline-block;animation:slide 25s linear infinite}
+.ticker span{margin:0 28px;color:#67e8f9;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+.card{background-size:200% 100%}.card.mine{background-image:linear-gradient(100deg,#22d3ee,#818cf8,#22d3ee);animation:slide-bg 3s linear infinite}
+@keyframes turn{to{--a:360deg}}
+@keyframes slide{to{transform:translateX(-50%)}}
+@keyframes slide-bg{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.app,.ticker div,.card.mine{animation:none}}
