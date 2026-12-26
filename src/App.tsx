@@ -8,6 +8,7 @@ import Files from "./pages/Files";
 import Insights from "./pages/Insights";
 import Policy from "./pages/Policy";
 import Schedule from "./pages/Schedule";
+import Login from "./pages/Login";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
 import Quit from "./pages/Quit";
@@ -51,15 +52,17 @@ export default function App() {
         </section>
       ) : (<>
         <nav>{PAGES.map((p) => <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{p}</button>)}</nav>
+        {!s.unlocked && !["Overview", "USB"].includes(page) && <Login run={run} />}
+        {s.unlocked && <button onClick={() => run("logout", {})}>Lock now</button>}
         {page === "Overview" && <div className="tiles">
           {([["USB storage", left ? "Temporary pass" : s.block ? "Blocked" : "Allowed"], ["Ports blocked", s.rules.length], ["Websites blocked", s.sites.length], ["Applications blocked", s.apps.length], ["Watched folder", s.folder ? "Active" : "Not set"], ["Enforcement", s.elevated ? "Live" : "Simulation"]] as const).map(([k, v]) =>
             <article key={k}><span>{k}</span><strong>{v}</strong></article>)}
         </div>}
         {page === "USB" && <>
+          {!s.unlocked && <Login run={run} />}
           <section className={state}>
             <h2>USB storage is {left ? `temporarily allowed, ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : s.block ? "blocked" : "allowed"}</h2>
-            <input type="password" placeholder="Admin password" value={pw} onChange={(e) => setPw(e.target.value)} />
-            <button onClick={async () => { await run("set_block", { password: pw, block: !s.block }); setPw(""); }}>{s.block ? "Allow USB storage" : "Block USB storage"}</button>
+            {s.unlocked ? <button onClick={() => run("set_block", { password: "", block: !s.block })}>{s.block ? "Allow USB storage" : "Block USB storage"}</button> : <p>Sign in above to change this.</p>}
           </section>
           <section>
             <h2>Need USB for one hour?</h2>
@@ -67,12 +70,12 @@ export default function App() {
             <button onClick={async () => { await run("exception", { code }); setCode(""); }}>Unlock for 1 hour</button>
           </section>
         </>}
-        {page === "Network" && <Network run={run} rules={s.rules} />}
-        {page === "Files" && <Files run={run} folder={s.folder} />}
-        {page === "Blocking" && <><Schedule run={run} /><Controls run={run} sites={s.sites} apps={s.apps} /></>}
-        {page === "Insights" && <Insights run={run} />}
-        {page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
-        {page === "Settings" && <><Policy run={run} /><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
+        {s.unlocked && page === "Network" && <Network run={run} rules={s.rules} />}
+        {s.unlocked && page === "Files" && <Files run={run} folder={s.folder} />}
+        {s.unlocked && page === "Blocking" && <><Schedule run={run} /><Controls run={run} sites={s.sites} apps={s.apps} /></>}
+        {s.unlocked && page === "Insights" && <Insights run={run} />}
+        {s.unlocked && page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
+        {s.unlocked && page === "Settings" && <><Policy run={run} /><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}
       </>)}
       <footer>Developed by <strong>Deepak Nemade</strong>, DevOps Engineer. © 2026</footer>
     </main>

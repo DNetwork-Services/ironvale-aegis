@@ -16,12 +16,16 @@ use tauri::{
 };
 use tauri_plugin_notification::NotificationExt;
 
+/// Idle time before the admin session locks.
+const SESSION: u64 = 600;
+
 struct App {
     db: Connection,
     fails: u32,
     locked_until: u64,
     last_code: String,
     released: bool,
+    session_until: u64,
     watcher: Option<notify::RecommendedWatcher>,
 }
 type S<'a> = State<'a, Mutex<App>>;
@@ -98,6 +102,15 @@ impl App {
             .collect()
     }
     fn admin(&mut self, password: &str) -> Result<(), String> {
+        // An empty password means "use the signed-in session".
+        if password.is_empty() {
+            if now() >= self.session_until {
+                return Err("Session locked. Sign in again.".into());
+            }
+            self.session_until = now() + SESSION;
+            self.released = false;
+            return Ok(());
+        }
         self.ready()?;
         let good = db::get(&self.db, "password")?
             .map(|h| auth::verify(password, &h))
@@ -117,6 +130,7 @@ impl App {
 
 #[derive(serde::Serialize)]
 struct Status {
+    unlocked: bool,
     setup: bool,
     block: bool,
     seconds_left: u64,
@@ -132,6 +146,7 @@ struct Status {
 fn status(s: S) -> Result<Status, String> {
     let a = s.lock().map_err(|e| e.to_string())?;
     Ok(Status {
+        unlocked: now() < a.session_until,
         setup: db::get(&a.db, "password")?.is_some(),
         block: a.num("block") == 1,
         seconds_left: a.num("until").saturating_sub(now()),
@@ -529,6 +544,21 @@ fn set_schedule(s: S, password: String, start: u32, end: u32) -> Result<(), Stri
         &format!("Blocking hours set: {start} to {end} minutes"),
     )
 }
+#[tauri::command]
+fn login(s: S, password: String) -> Result<(), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    if password.is_empty() {
+        return Err("Enter the admin password".into());
+    }
+    a.admin(&password)?;
+    a.session_until = now() + SESSION;
+    db::log(&a.db, "Admin signed in")
+}
+#[tauri::command]
+fn logout(s: S) -> Result<(), String> {
+    s.lock().map_err(|e| e.to_string())?.session_until = 0;
+    Ok(())
+}
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
         let _ = w.show();
@@ -553,6 +583,7 @@ pub fn run() {
                 locked_until: 0,
                 last_code: String::new(),
                 released: false,
+                session_until: 0,
                 watcher: None,
             };
             let mut state = state;
@@ -645,11 +676,16 @@ pub fn run() {
                     .unwrap_or(false);
                 if cfg!(windows) && keep {
                     api.prevent_close();
+                    if let Ok(mut a) = w.state::<Mutex<App>>().lock() {
+                        a.session_until = 0;
+                    }
                     let _ = w.hide();
                 }
             }
         })
         .invoke_handler(tauri::generate_handler![
+            login,
+            logout,
             set_schedule,
             set_approved,
             export_policy,

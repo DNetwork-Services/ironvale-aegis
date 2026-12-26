@@ -3,7 +3,7 @@ import type { Run } from "../lib/types";
 import AutoScan from "./AutoScan";
 
 export default function Files({ run, folder }: { run: Run; folder: string }) {
-  const [password, setPassword] = useState("");
+  const password = ""; // uses the signed-in session
   const [watch, setWatch] = useState("");
   const [words, setWords] = useState("CONFIDENTIAL,KLPD,TENDER,PROPRIETARY");
   const [scan, setScan] = useState("");
@@ -12,10 +12,6 @@ export default function Files({ run, folder }: { run: Run; folder: string }) {
   const [saved, setSaved] = useState("");
   return (
     <>
-      <section>
-        <h2>Admin password</h2>
-        <input type="password" placeholder="Needed for every action here" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </section>
       <AutoScan run={run} password={password} />
       <section>
         <h2>Find duplicate files</h2>

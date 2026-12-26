@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Run } from "../lib/types";
 
 export default function Insights({ run }: { run: Run }) {
-  const [password, setPassword] = useState("");
+  const password = ""; // uses the signed-in session
   const [folder, setFolder] = useState("");
   const [title, setTitle] = useState("");
   const [rows, setRows] = useState<string[]>([]);
@@ -15,7 +15,6 @@ export default function Insights({ run }: { run: Run }) {
   return (
     <section>
       <h2>Insights</h2>
-      <input type="password" placeholder="Admin password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <h3>Sensitive data discovery</h3>
       <p>Checks text and CSV files up to 2 MB. Word, Excel and PDF files are not read.</p>
       <input placeholder="Full folder path" value={folder} onChange={(e) => setFolder(e.target.value)} />

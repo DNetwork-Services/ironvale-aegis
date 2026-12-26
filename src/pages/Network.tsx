@@ -9,7 +9,7 @@ const PORTS = [
 ];
 
 export default function Network({ run, rules }: { run: Run; rules: string[] }) {
-  const [password, setPassword] = useState("");
+  const password = ""; // uses the signed-in session
   const [custom, setCustom] = useState("");
   const save = (next: string[]) => run("set_rules", { password, rules: [...new Set(next)] });
   const toggle = (r: string) => save(rules.includes(r) ? rules.filter((x) => x !== r) : [...rules, r]);
@@ -17,7 +17,6 @@ export default function Network({ run, rules }: { run: Run; rules: string[] }) {
     <section>
       <h2>Network ports</h2>
       <p>A port is a doorway used by a network service. Block the ones this computer does not need.</p>
-      <input type="password" placeholder="Admin password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <table>
         <tbody>
           {PORTS.map(([rule, name, effect]) => (

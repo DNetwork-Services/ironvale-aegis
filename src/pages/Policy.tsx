@@ -2,14 +2,13 @@ import { useState } from "react";
 import type { Run } from "../lib/types";
 
 export default function Policy({ run }: { run: Run }) {
-  const [password, setPassword] = useState("");
+  const password = ""; // uses the signed-in session
   const [json, setJson] = useState("");
   const [usb, setUsb] = useState("");
   const [message, setMessage] = useState("");
   return (
     <section>
       <h2>Policy and approved USB drives</h2>
-      <input type="password" placeholder="Admin password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <h3>Copy settings to another computer</h3>
       <p>Export here, then paste the file’s contents on the other computer and import.</p>
       <button onClick={async () => { const p = await run<string>("export_policy", { password }); if (p) setMessage(`Saved to ${p}`); }}>Export policy</button>

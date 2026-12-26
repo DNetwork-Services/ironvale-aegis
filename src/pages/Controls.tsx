@@ -4,7 +4,7 @@ import type { Run } from "../lib/types";
 const split = (text: string, by: RegExp) => text.split(by).map((v) => v.trim()).filter(Boolean);
 
 export default function Controls({ run, sites, apps }: { run: Run; sites: string[]; apps: string[] }) {
-  const [password, setPassword] = useState("");
+  const password = ""; // uses the signed-in session
   const [site, setSite] = useState("");
   const [app, setApp] = useState("");
   const save = (s: string[], a: string[]) => run<null>("set_controls", { password, sites: [...new Set(s)], apps: [...new Set(a)] });
@@ -12,10 +12,6 @@ export default function Controls({ run, sites, apps }: { run: Run; sites: string
   const domains = () => split(site, /[\s,]+/).map((v) => v.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0]);
   return (
     <>
-      <section>
-        <h2>Admin password</h2>
-        <input type="password" placeholder="Needed to block or unblock" value={password} onChange={(e) => setPassword(e.target.value)} />
-      </section>
       <section>
         <h2>Blocked websites ({sites.length})</h2>
         <p>Enter one or many, one per line.</p>
