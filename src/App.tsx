@@ -7,6 +7,7 @@ import Network from "./pages/Network";
 import Files from "./pages/Files";
 import Insights from "./pages/Insights";
 import Policy from "./pages/Policy";
+import Schedule from "./pages/Schedule";
 import Recovery from "./pages/Recovery";
 import Controls from "./pages/Controls";
 import Quit from "./pages/Quit";
@@ -68,7 +69,7 @@ export default function App() {
         </>}
         {page === "Network" && <Network run={run} rules={s.rules} />}
         {page === "Files" && <Files run={run} folder={s.folder} />}
-        {page === "Blocking" && <Controls run={run} sites={s.sites} apps={s.apps} />}
+        {page === "Blocking" && <><Schedule run={run} /><Controls run={run} sites={s.sites} apps={s.apps} /></>}
         {page === "Insights" && <Insights run={run} />}
         {page === "Audit log" && <section><h2>Audit log</h2><ul>{s.logs.map((l, i) => <li key={i}>{l}</li>)}</ul></section>}
         {page === "Settings" && <><Policy run={run} /><Recovery run={run} /><Quit run={run} /><Decommission run={run} /></>}

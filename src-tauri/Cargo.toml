@@ -1,6 +1,6 @@
 [package]
 name = "ironvale-aegis"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 authors = ["Deepak Nemade"]
 [build-dependencies]
@@ -8,6 +8,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 regex = "1"
+chrono = "0.4"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }

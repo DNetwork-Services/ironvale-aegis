@@ -1,6 +1,7 @@
 mod auth;
 mod db;
 mod policy;
+mod schedule;
 mod security;
 use rusqlite::Connection;
 use security::{autostart, cleanup, control, dlp, firewall, usb};
@@ -67,6 +68,24 @@ impl App {
             .filter(|v| !v.is_empty())
             .map(String::from)
             .collect()
+    }
+    fn in_hours(&self) -> bool {
+        use chrono::Timelike;
+        let t = chrono::Local::now();
+        let minute = t.hour() * 60 + t.minute();
+        schedule::active(
+            minute,
+            self.num("sched_start") as u32,
+            self.num("sched_end") as u32,
+        )
+    }
+    fn apply_sites(&self) -> Result<(), String> {
+        let list = if self.in_hours() {
+            self.list("sites")
+        } else {
+            Vec::new()
+        };
+        security::control::sites(&list)
     }
     fn rules(&self) -> Vec<String> {
         db::get(&self.db, "rules")
@@ -322,9 +341,9 @@ fn set_controls(
     if !apps.iter().all(|v| control::valid_app(v)) {
         return Err("Invalid or protected application name".into());
     }
-    control::sites(&sites)?;
     db::set(&a.db, "sites", &sites.join(","))?;
     db::set(&a.db, "apps", &apps.join(","))?;
+    a.apply_sites()?;
     db::log(
         &a.db,
         &format!(
@@ -481,7 +500,6 @@ fn import_policy(s: S, password: String, json: String) -> Result<(), String> {
     usb::set_approved(&p.approved_usb);
     usb::apply(p.block_usb)?;
     firewall::apply(&p.rules)?;
-    security::control::sites(&p.sites)?;
     for (key, value) in [
         ("block", String::from(if p.block_usb { "1" } else { "0" })),
         ("until", "0".into()),
@@ -493,7 +511,23 @@ fn import_policy(s: S, password: String, json: String) -> Result<(), String> {
     ] {
         db::set(&a.db, key, &value)?;
     }
+    a.apply_sites()?;
     db::log(&a.db, "Policy imported")
+}
+#[tauri::command]
+fn set_schedule(s: S, password: String, start: u32, end: u32) -> Result<(), String> {
+    let mut a = s.lock().map_err(|e| e.to_string())?;
+    a.admin(&password)?;
+    if start >= 1440 || end >= 1440 {
+        return Err("Invalid time".into());
+    }
+    db::set(&a.db, "sched_start", &start.to_string())?;
+    db::set(&a.db, "sched_end", &end.to_string())?;
+    a.apply_sites()?;
+    db::log(
+        &a.db,
+        &format!("Blocking hours set: {start} to {end} minutes"),
+    )
 }
 fn show(h: &tauri::AppHandle) {
     if let Some(w) = h.get_webview_window("main") {
@@ -555,7 +589,7 @@ pub fn run() {
                         db::log(&a.db, &e)?;
                     }
                 }
-                if let Err(e) = control::sites(&a.list("sites")) {
+                if let Err(e) = a.apply_sites() {
                     db::log(&a.db, &e)?;
                 }
                 if let Err(e) = firewall::apply(&a.rules()) {
@@ -571,9 +605,21 @@ pub fn run() {
             // Reapplies policy at startup and re-locks when an exception expires.
             std::thread::spawn(move || {
                 let mut applied = None;
+                let mut was_in_hours = None;
                 loop {
                     if let Ok(a) = h.state::<Mutex<App>>().lock() {
-                        control::kill(&a.list("apps"));
+                        let hours = a.in_hours();
+                        if hours {
+                            control::kill(&a.list("apps"));
+                        }
+                        if was_in_hours != Some(hours) {
+                            match a.apply_sites() {
+                                Ok(()) => was_in_hours = Some(hours),
+                                Err(e) => {
+                                    let _ = db::log(&a.db, &e);
+                                }
+                            }
+                        }
                         let want = a.blocking();
                         if applied != Some(want) {
                             match usb::apply(want) {
@@ -604,6 +650,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            set_schedule,
             set_approved,
             export_policy,
             import_policy,

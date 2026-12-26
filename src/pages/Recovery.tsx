@@ -18,7 +18,7 @@ export default function Recovery({ run }: { run: Run }) {
       <button onClick={async () => { setQr(await run<[string, string]>("reset_totp", { password, recovery })); setRecovery(""); }}>Reset authenticator</button>
       {qr && <><img src={`data:image/png;base64,${qr[0]}`} alt="New authenticator QR code" width={200} /><p><code>{qr[1]}</code></p><button onClick={() => setQr(undefined)}>I have saved it</button></>}
       <h2>About</h2>
-      <p>IRONVALE AEGIS 0.9.0. Developed by Deepak Nemade. Folder keywords also accept <code>re:</code> patterns without commas.</p>
+      <p>IRONVALE AEGIS 0.10.0. Developed by Deepak Nemade. Folder keywords also accept <code>re:</code> patterns without commas.</p>
     </section>
   );
 }
