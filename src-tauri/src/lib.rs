@@ -1,5 +1,6 @@
 mod auth;
 mod db;
+mod guard;
 mod policy;
 mod schedule;
 mod security;
@@ -222,6 +223,7 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
     a.guard(good)?;
     a.last_code = code;
+    autostart::set(false)?;
     cleanup::restore()?;
     a.watcher = None;
     db::set(&a.db, "rules", "")?;
@@ -233,7 +235,6 @@ fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     db::set(&a.db, "folder", "")?;
     db::set(&a.db, "block", "0")?;
     db::set(&a.db, "until", "0")?;
-    autostart::set(false)?;
     a.released = true;
     db::log(&a.db, "Policies rolled back for uninstall")
 }
@@ -589,6 +590,11 @@ fn show(h: &tauri::AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+}
+
+/// Entry point for `--guard <database>`.
+pub fn run_guard(path: &str) -> Result<(), String> {
+    guard::run(std::path::Path::new(path))
 }
 
 pub fn run() {

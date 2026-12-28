@@ -3,6 +3,7 @@ use sha2::{Digest, Sha256};
 
 pub fn open(path: &std::path::Path) -> rusqlite::Result<Connection> {
     let c = Connection::open(path)?;
+    c.busy_timeout(std::time::Duration::from_secs(5))?;
     c.execute_batch("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT DEFAULT CURRENT_TIMESTAMP, event TEXT, hash TEXT);")?;
     Ok(c)
