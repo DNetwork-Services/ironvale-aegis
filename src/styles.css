@@ -1,39 +1,42 @@
-:root{color-scheme:dark;--line:#1f2b45;--card:#111a2e;--c:#22d3ee;--muted:#94a3b8}
+:root{color-scheme:dark;--c:#00e5ff;--v:#8b5cf6;--line:#16324f;--muted:#8aa4c2}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(800px 500px at 90% -10%,#0f3550,transparent),radial-gradient(600px 500px at 0 110%,#1e1b4b,transparent),#080d19;background-attachment:fixed;color:#e2e8f0;font:14px/1.55 "Segoe UI",system-ui,sans-serif}
-main{max-width:920px;margin:0 auto;padding:24px}
+body{margin:0;min-height:100vh;background:#040914;color:#e6f6ff;font:14px/1.55 "Segoe UI",system-ui,sans-serif}
+/* Static layers: painted once, so they cost almost nothing. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(700px 420px at 85% 0,#00e5ff1f,transparent),radial-gradient(600px 420px at 10% 100%,#8b5cf61f,transparent),linear-gradient(#00e5ff0d 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,#00e5ff0d 1px,transparent 1px) 0 0/34px 34px}
+main{max-width:940px;margin:0 auto;padding:24px}
 body:has(nav) main{margin-left:208px}
-header{display:flex;gap:14px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line)}
-header svg{filter:drop-shadow(0 0 10px #22d3ee88)}
-h1{margin:0;font-size:1.5rem;letter-spacing:.08em}header p{margin:0;color:var(--c)}
-h2{margin:0 0 10px;font-size:1.1rem}h3{margin:14px 0 8px;font-size:1rem}
-nav{position:fixed;left:0;top:0;bottom:0;width:208px;display:flex;flex-direction:column;gap:6px;padding:24px 12px;background:#0b1222ee;border-right:1px solid var(--line);overflow:auto}
-nav::before{content:"IRONVALE AEGIS";font-weight:700;letter-spacing:.1em;color:var(--c);padding:0 10px 16px}
-button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;margin:0 8px 8px 0;background:linear-gradient(135deg,#22d3ee,#38bdf8);color:#04131c;transition:transform .15s,box-shadow .15s,background .2s}
-button:hover{transform:translateY(-1px);box-shadow:0 6px 18px #22d3ee44}
-button:disabled{opacity:.6;cursor:wait}
-:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-nav button{background:none;color:var(--muted);text-align:left;margin:0;padding:10px 12px}
-nav button:hover{background:#ffffff0d;color:#fff;box-shadow:none;transform:none}
-nav button[aria-current]{background:linear-gradient(90deg,#22d3ee33,transparent);color:#fff;box-shadow:inset 3px 0 0 var(--c)}
-input,textarea{font:inherit;background:#0a1020;color:inherit;border:1px solid #2c3b5c;border-radius:8px;padding:9px 12px;margin:0 8px 8px 0}
-input:focus,textarea:focus{border-color:var(--c);outline:none;box-shadow:0 0 0 3px #22d3ee33}
+header{display:flex;gap:14px;align-items:center;padding-bottom:16px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:35%;background:linear-gradient(90deg,transparent,var(--c),transparent);animation:sweep 3.5s linear infinite}
+h1{margin:0;font-size:1.6rem;letter-spacing:.16em;text-shadow:0 0 18px #00e5ff88}header p{margin:0;color:var(--c)}
+h2{margin:0 0 10px;font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:#bdf4ff}h3{margin:14px 0 8px;font-size:1rem}
+nav{position:fixed;left:0;top:0;bottom:0;width:208px;display:flex;flex-direction:column;gap:6px;padding:24px 12px;background:#060d1cf2;border-right:1px solid var(--line);overflow:auto}
+nav::before{content:"IRONVALE AEGIS";font-weight:700;letter-spacing:.14em;color:var(--c);padding:0 10px 16px}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;padding:9px 18px;margin:0 8px 8px 0;background:linear-gradient(120deg,var(--c),#7dd3fc);color:#021018;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);transition:transform .12s,filter .12s}
+button:hover{transform:translateY(-1px);filter:brightness(1.15)}button:active{transform:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+nav button{background:none;color:var(--muted);text-align:left;margin:0;padding:10px 12px;clip-path:none;border-left:3px solid transparent}
+nav button:hover{background:#00e5ff14;color:#fff;transform:none}
+nav button[aria-current]{background:linear-gradient(90deg,#00e5ff2e,transparent);border-left-color:var(--c);color:#fff}
+input,textarea,select{font:inherit;background:#07101f;color:inherit;border:1px solid var(--line);border-radius:4px;padding:9px 12px;margin:0 8px 8px 0}
+input:focus,textarea:focus,select:focus{border-color:var(--c);outline:none;box-shadow:0 0 0 2px #00e5ff40}
 textarea{display:block;width:100%}
-section,.tiles article{background:linear-gradient(160deg,var(--card),#0c1324);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0006;animation:rise .35s ease-out}
+section,.tiles article{position:relative;background:linear-gradient(160deg,#0b1730f0,#07101ff0);border:1px solid var(--line);border-radius:6px;animation:rise .25s ease-out}
+section::before,.tiles article::before{content:"";position:absolute;top:-1px;left:-1px;width:18px;height:18px;border-top:2px solid var(--c);border-left:2px solid var(--c)}
+section::after,.tiles article::after{content:"";position:absolute;right:-1px;bottom:-1px;width:18px;height:18px;border-bottom:2px solid var(--v);border-right:2px solid var(--v)}
 section{margin:16px 0;padding:20px 22px}
-section.blocked{border-color:#10b981;box-shadow:0 0 26px #10b98133}
-section.open{border-color:#f59e0b}section.danger{border-color:#ef4444}
+section.blocked{border-color:#10f5a0;box-shadow:0 0 22px #10f5a033}section.open{border-color:#fbbf24}section.danger{border-color:#ff4d6d}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:16px}
-.tiles article{padding:18px 20px;border-top:3px solid var(--c);transition:transform .2s}
-.tiles article:hover{transform:translateY(-4px)}
-.tiles article:nth-child(2){border-top-color:#818cf8}.tiles article:nth-child(3){border-top-color:#10b981}.tiles article:nth-child(4){border-top-color:#f59e0b}.tiles article:nth-child(5){border-top-color:#f472b6}
-.tiles span{display:block;color:var(--muted)}.tiles strong{font-size:1.8rem}
+.tiles article{padding:18px 20px;transition:transform .15s}.tiles article:hover{transform:translateY(-3px)}
+.tiles span{display:block;color:var(--muted);text-transform:uppercase;font-size:.75rem;letter-spacing:.1em}
+.tiles strong{font:700 1.8rem "Cascadia Code",Consolas,monospace;color:var(--c);text-shadow:0 0 14px #00e5ff77}
 table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:12px 4px;border-top:1px solid var(--line)}
 small,footer{color:var(--muted)}
 code,ul,pre{font:13px "Cascadia Code",Consolas,monospace}
 ul{max-height:260px;overflow:auto;padding-left:18px}li{overflow-wrap:anywhere;padding:3px 0}
-.warn{border:1px solid #f59e0b;background:#f59e0b1a;border-radius:10px;padding:10px 14px}
+label{margin-right:12px}
+.warn{border:1px solid #fbbf24;background:#fbbf241a;border-radius:4px;padding:10px 14px}
 footer{text-align:center;margin-top:24px}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-select{font:inherit;background:#0a1020;color:inherit;border:1px solid #2c3b5c;border-radius:8px;padding:9px 12px;margin:0 8px 8px 0}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}

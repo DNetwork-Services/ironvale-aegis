@@ -22,11 +22,12 @@ export default function App() {
   const [page, setPage] = useState(PAGES[0]);
   const [s, setS] = useState<Status>();
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [code, setCode] = useState("");
   const [qr, setQr] = useState<[string, string]>();
   const [error, setError] = useState("");
   const load = () => invoke<Status>("status").then(setS).catch((e) => setError(String(e)));
-  useEffect(() => { load(); const t = setInterval(load, 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load(); }, 2000); return () => clearInterval(t); }, []);
   const run = async <T,>(cmd: string, args: Record<string, unknown>) => {
     setError("");
     try { const r = await invoke<T>(cmd, args); await load(); return r; }
@@ -49,11 +50,13 @@ export default function App() {
             <button onClick={() => setQr(undefined)}>I have saved it</button>
           </>) : (<>
             <input type="password" placeholder="New admin password (10+ characters)" value={pw} onChange={(e) => setPw(e.target.value)} />
-            <button onClick={async () => { const r = await run<[string, string]>("setup", { password: pw }); if (r) { setQr(r); setPw(""); } }}>Create password</button>
+            <input type="password" placeholder="Confirm password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
+            {pw2 && pw !== pw2 && <p role="alert">The passwords do not match.</p>}
+            <button disabled={pw.length < 10 || pw !== pw2} onClick={async () => { const r = await run<[string, string]>("setup", { password: pw }); if (r) { setQr(r); setPw(""); setPw2(""); } }}>Create password</button>
           </>)}
         </section>
       ) : (<>
-        <nav>{PAGES.map((p) => <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => setPage(p)}>{p}</button>)}</nav>
+        <nav>{PAGES.map((p) => <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => { setError(""); setPage(p); }}>{p}</button>)}</nav>
         {!s.unlocked && !["Overview", "USB"].includes(page) && <Login run={run} />}
         {s.unlocked && <button onClick={() => run("logout", {})}>Lock now</button>}
         {page === "Overview" && <Recommended run={run} unlocked={s.unlocked} rules={s.rules} />}

@@ -142,7 +142,7 @@ struct Status {
     apps: Vec<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn status(s: S) -> Result<Status, String> {
     let a = s.lock().map_err(|e| e.to_string())?;
     Ok(Status {
@@ -159,7 +159,7 @@ fn status(s: S) -> Result<Status, String> {
     })
 }
 /// Returns (QR PNG as base64, manual-entry secret). Works only once.
-#[tauri::command]
+#[tauri::command(async)]
 fn setup(s: S, password: String) -> Result<(String, String), String> {
     let a = s.lock().map_err(|e| e.to_string())?;
     if db::get(&a.db, "password")?.is_some() {
@@ -175,14 +175,10 @@ fn setup(s: S, password: String) -> Result<(String, String), String> {
     db::log(&a.db, "Admin setup completed")?;
     Ok((qr, secret))
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_block(s: S, password: String, block: bool) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
-    a.ready()?;
-    let good = db::get(&a.db, "password")?
-        .map(|h| auth::verify(&password, &h))
-        .unwrap_or(false);
-    a.guard(good)?;
+    a.admin(&password)?;
     usb::apply(block)?;
     db::set(&a.db, "block", if block { "1" } else { "0" })?;
     db::set(&a.db, "until", "0")?;
@@ -196,7 +192,7 @@ fn set_block(s: S, password: String, block: bool) -> Result<(), String> {
     )
 }
 /// A phone-issued TOTP code grants USB only; it never unlocks admin settings.
-#[tauri::command]
+#[tauri::command(async)]
 fn exception(s: S, code: String) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.ready()?;
@@ -213,7 +209,7 @@ fn exception(s: S, code: String) -> Result<(), String> {
 }
 
 /// Needs password AND a fresh TOTP code. Restores OS defaults before uninstall.
-#[tauri::command]
+#[tauri::command(async)]
 fn decommission(s: S, password: String, code: String) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.ready()?;
@@ -256,7 +252,7 @@ fn start_dlp(
         }
     })
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_rules(s: S, password: String, rules: Vec<String>) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -267,7 +263,7 @@ fn set_rules(s: S, password: String, rules: Vec<String>) -> Result<(), String> {
     db::set(&a.db, "rules", &rules.join(","))?;
     db::log(&a.db, &format!("Port rules set: {}", rules.join(" ")))
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_dlp(
     h: tauri::AppHandle,
     s: S,
@@ -284,7 +280,7 @@ fn set_dlp(
     db::log(&a.db, &format!("DLP watching {folder}"))
 }
 /// Writes JSON and CSV to Downloads and returns that folder.
-#[tauri::command]
+#[tauri::command(async)]
 fn export(h: tauri::AppHandle, s: S, password: String) -> Result<String, String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -306,7 +302,7 @@ fn export(h: tauri::AppHandle, s: S, password: String) -> Result<String, String>
 }
 
 /// Replaces all recovery codes. Only their hashes are stored.
-#[tauri::command]
+#[tauri::command(async)]
 fn new_codes(s: S, password: String) -> Result<Vec<String>, String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -317,7 +313,7 @@ fn new_codes(s: S, password: String) -> Result<Vec<String>, String> {
     Ok(codes)
 }
 /// Lost phone: password plus one unused recovery code issues a new authenticator.
-#[tauri::command]
+#[tauri::command(async)]
 fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, String), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.ready()?;
@@ -341,7 +337,7 @@ fn reset_totp(s: S, password: String, recovery: String) -> Result<(String, Strin
     db::log(&a.db, "Authenticator reset with a recovery code")?;
     Ok((qr, secret))
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_controls(
     s: S,
     password: String,
@@ -368,7 +364,7 @@ fn set_controls(
         ),
     )
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn quit(h: tauri::AppHandle, s: S, password: String) -> Result<(), String> {
     {
         let mut a = s.lock().map_err(|e| e.to_string())?;
@@ -391,7 +387,7 @@ struct AutoScan {
     last: u64,
     groups: Vec<Vec<String>>,
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_auto_scan(s: S, password: String, folder: String, minutes: u64) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -405,7 +401,7 @@ fn set_auto_scan(s: S, password: String, folder: String, minutes: u64) -> Result
     db::set(&a.db, "auto_groups", "[]")?;
     db::log(&a.db, &format!("Automatic duplicate scan set: {folder}"))
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn auto_scan_result(s: S, password: String) -> Result<AutoScan, String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -473,7 +469,7 @@ fn inventory(s: S, password: String) -> Result<Vec<String>, String> {
     s.lock().map_err(|e| e.to_string())?.admin(&password)?;
     security::inventory::collect()
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_approved(s: S, password: String, ids: Vec<String>) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -485,7 +481,7 @@ fn set_approved(s: S, password: String, ids: Vec<String>) -> Result<(), String> 
     usb::apply(a.blocking())?;
     db::log(&a.db, &format!("Approved USB list: {}", ids.join(" ")))
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn export_policy(h: tauri::AppHandle, s: S, password: String) -> Result<String, String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -506,7 +502,7 @@ fn export_policy(h: tauri::AppHandle, s: S, password: String) -> Result<String, 
     std::fs::write(&path, json).map_err(|e| e.to_string())?;
     Ok(path.display().to_string())
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn import_policy(s: S, password: String, json: String) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -529,7 +525,7 @@ fn import_policy(s: S, password: String, json: String) -> Result<(), String> {
     a.apply_sites()?;
     db::log(&a.db, "Policy imported")
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn set_schedule(s: S, password: String, start: u32, end: u32) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -544,7 +540,7 @@ fn set_schedule(s: S, password: String, start: u32, end: u32) -> Result<(), Stri
         &format!("Blocking hours set: {start} to {end} minutes"),
     )
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn login(s: S, password: String) -> Result<(), String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     if password.is_empty() {
@@ -554,12 +550,12 @@ fn login(s: S, password: String) -> Result<(), String> {
     a.session_until = now() + SESSION;
     db::log(&a.db, "Admin signed in")
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn logout(s: S) -> Result<(), String> {
     s.lock().map_err(|e| e.to_string())?.session_until = 0;
     Ok(())
 }
-#[tauri::command]
+#[tauri::command(async)]
 fn usb_history(s: S, password: String) -> Result<Vec<String>, String> {
     let mut a = s.lock().map_err(|e| e.to_string())?;
     a.admin(&password)?;
@@ -585,7 +581,7 @@ fn watch_usb(h: tauri::AppHandle) {
                 known = present;
             }
         }
-        std::thread::sleep(Duration::from_secs(15));
+        std::thread::sleep(Duration::from_secs(30));
     }
 }
 fn show(h: &tauri::AppHandle) {
@@ -647,9 +643,10 @@ pub fn run() {
                 let s = app.state::<Mutex<App>>();
                 let mut a = s.lock().map_err(|e| e.to_string())?;
                 if db::get(&a.db, "password")?.is_some() {
-                    if let Err(e) = autostart::set(true) {
-                        db::log(&a.db, &e)?;
-                    }
+                    // Registered in the background, so the window opens without waiting.
+                    std::thread::spawn(|| {
+                        let _ = autostart::set(true);
+                    });
                 }
                 if let Err(e) = a.apply_sites() {
                     db::log(&a.db, &e)?;
@@ -669,10 +666,11 @@ pub fn run() {
                 let mut applied = None;
                 let mut was_in_hours = None;
                 loop {
+                    let mut to_close = Vec::new();
                     if let Ok(a) = h.state::<Mutex<App>>().lock() {
                         let hours = a.in_hours();
                         if hours {
-                            control::kill(&a.list("apps"));
+                            to_close = a.list("apps");
                         }
                         if was_in_hours != Some(hours) {
                             match a.apply_sites() {
@@ -692,6 +690,8 @@ pub fn run() {
                             }
                         }
                     }
+                    // The lock is already released, so the interface is not held up.
+                    control::kill(&to_close);
                     std::thread::sleep(Duration::from_secs(5));
                 }
             });
